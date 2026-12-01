@@ -142,6 +142,30 @@ test('activity scan paginates blocks, removes duplicate addresses, and never upg
   assert.equal(report.interactions[0].counted, true);
   assert.equal(report.interactions[1].counted, true);
   assert.equal(report.range.to, 120);
+  assert.equal(report.deploymentBlockHash, blockHash(100));
+});
+
+test('activity scan waits until the deployment block reaches the required confirmation depth', async () => {
+  const log = makeLog({ txHash: hash('deployment-block-task'), number: 100 });
+  const waiting = providerFixture([log], { latest: 114 });
+  waiting.getLogs = () => assert.fail('Must wait before requesting logs');
+  const options = { guardAddress: guard, deploymentBlock: 100 };
+  for (const toBlock of [undefined, 120]) {
+    const report = await scanActivity({ ...options, provider: waiting, toBlock });
+    assert.deepEqual(report.range, { from: 100, to: 99 });
+    assert.deepEqual(report.interactions, []);
+    assert.equal(report.nextFromBlock, 100);
+  }
+
+  const provider = providerFixture([log], { latest: 115 });
+  const report = await scanActivity({ ...options, provider });
+  assert.deepEqual(report.range, { from: 100, to: 100 });
+  assert.equal(report.candidateCount, 1);
+});
+
+test('activity scan cannot produce a report if the deployment block is unavailable', async () => {
+  const provider = providerFixture();
+  await assert.rejects(() => scanActivity({ provider, guardAddress: guard, deploymentBlock: 100 }), /deployment block is unavailable/);
 });
 
 test('scan rejects RPC chain mismatch and validates paging and competition bounds', async () => {

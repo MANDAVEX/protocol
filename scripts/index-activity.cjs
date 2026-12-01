@@ -94,11 +94,13 @@ async function scanActivity({ provider, guardAddress, registryAddress = AGENT_ID
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || !Number.isSafeInteger(confirmations) || confirmations < 0) throw new TypeError('pageSize and confirmations must be non-negative safe integers; pageSize must be positive');
   if (windowEnd <= windowStart) throw new TypeError('Competition window end must be after start');
   if (toBlock !== undefined && (!Number.isSafeInteger(Number(toBlock)) || Number(toBlock) < deploymentBlock)) throw new TypeError('toBlock must be a safe integer at or after deploymentBlock');
-  const latest = Number(await provider.getBlockNumber());
-  const finalizedEnd = toBlock === undefined ? Math.max(deploymentBlock, latest - confirmations) : Math.min(Number(toBlock), latest - confirmations);
-  if (finalizedEnd < deploymentBlock) return { network: actualChainId, range: { from: deploymentBlock, to: finalizedEnd }, interactions: [], candidateAddresses: [], candidateCount: 0, qualifyingCount: 0, nextFromBlock: deploymentBlock, note: 'No sufficiently confirmed blocks after deployment yet.' };
+  const confirmedEnd = Number(await provider.getBlockNumber()) - confirmations;
+  const endBlock = toBlock === undefined ? confirmedEnd : Math.min(Number(toBlock), confirmedEnd);
+  if (endBlock < deploymentBlock) return { network: actualChainId, range: { from: deploymentBlock, to: endBlock }, interactions: [], candidateAddresses: [], candidateCount: 0, qualifyingCount: 0, nextFromBlock: deploymentBlock, note: 'No sufficiently confirmed blocks after deployment yet.' };
+  const deployment = await provider.getBlock(deploymentBlock);
+  if (deployment?.number !== deploymentBlock || !deployment.hash) throw new Error('The deployment block is unavailable from this RPC.');
   const guard = getAddress(guardAddress);
-  const logs = await getLogsPaged(provider, { address: guard, topics: [EVENT_TOPIC] }, deploymentBlock, finalizedEnd, pageSize);
+  const logs = await getLogsPaged(provider, { address: guard, topics: [EVENT_TOPIC] }, deploymentBlock, endBlock, pageSize);
   const interactions = [];
   for (const log of logs) {
     const receipt = await retry(() => provider.getTransactionReceipt(log.transactionHash));
@@ -108,12 +110,13 @@ async function scanActivity({ provider, guardAddress, registryAddress = AGENT_ID
   const candidates = [...new Set(interactions.filter((item) => item.counted).map((item) => item.sender.toLowerCase()))];
   return {
     evidenceStatus: actualChainId === 56 ? 'IMPLEMENTED BUT UNVERIFIED' : 'FIXTURE EVIDENCE',
-    network: actualChainId, guard, registry: getAddress(registryAddress), range: { from: deploymentBlock, to: finalizedEnd },
+    network: actualChainId, guard, registry: getAddress(registryAddress), deploymentBlockHash: deployment.hash,
+    range: { from: deploymentBlock, to: endBlock },
     competitionWindow: { start: windowStart, endExclusive: windowEnd }, confirmations, logCount: logs.length,
     interactions, candidateAddresses: candidates, candidateCount: candidates.length,
     qualifyingCount: 0,
     qualificationNote: 'Candidate sender count is not an official award determination. Organizer rules and submitted contract configuration govern eligibility; local fixture activity never counts.',
-    nextFromBlock: finalizedEnd + 1,
+    nextFromBlock: endBlock + 1,
   };
 }
 

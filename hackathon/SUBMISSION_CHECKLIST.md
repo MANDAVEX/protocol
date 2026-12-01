@@ -2,7 +2,7 @@
 
 **BLOCKED pending a reviewed production deployment and verified holder activity.**
 
-The official deadline is **December 9, 2026 at 09:00 Algiers time (08:00 UTC)**. Submit the project name, public site, verified open-source BSC contract, and description of Agent ID use through **Submit Project Now** in the official announcement. The Innovation Award requires a live product and at least 30 distinct Agent ID addresses interacting with the submitted contract during the window. Founding 50 is the project’s outreach target. The branding requirements reviewed here apply to campaign participation and impersonation. Community Promotion hashtags belong to the separate social campaign. [Official announcement and form](https://www.binance.com/vi/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
+The official deadline is **December 9, 2026 at 09:00 Algiers time (08:00 UTC)**. Submit the project name, public site, verified open-source BSC contract, and description of Agent ID use through **Submit Project Now** in the official announcement. The Innovation Award requires a live product and at least 30 distinct Agent ID addresses interacting with the submitted contract during the window. Founding 50 is the project’s outreach target. The branding requirements reviewed here apply to campaign participation and impersonation. Community Promotion hashtags belong to the separate social campaign. [Official announcement and form](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
 
 ## Evidence to submit
 

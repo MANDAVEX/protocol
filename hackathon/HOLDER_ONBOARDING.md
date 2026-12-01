@@ -24,9 +24,9 @@ No wallet session has been run. Once a reviewed deployment and authorized holder
 
 1. Holder runs `baw wallet settings --json`; stop unless Developer Mode is on and unexpired.
 2. Prepare the exact `eth_signTypedData_v4` request with the holder's own wallet address as the signing account. Preview using `baw sign-message preview --binanceChainId 56 --signType EIP712 --message '<full eth_signTypedData_v4 request>' --json`.
-3. Inspect `parsedMessage`, risks and authority changes. The holder confirms the exact `requestId` in the Binance app. A pending app confirmation is not completion.
-4. Prepare the exact call using `baw contract-call preview --binanceChainId 56 --from <wallet> --to <verified-guard> --inputData <calldata> --json`. Inspect destination, chain, decoded calldata and fee. The holder confirms that exact request ID in the wallet.
-5. Preserve the wallet's result and transaction hash. Independently verify the canonical receipt against chain 56 and the verified Guard. For tasks, include `--task-id`, `--artifact-hash` and `--task-status submitted|accepted` when running the receipt CLI.
+3. Inspect `parsedMessage`, risks and authority changes. After the holder explicitly approves that preview, run `baw sign-message execute --requestId <requestId> --json`. If execution returns `requireConfirmation: true`, the holder completes the native Binance App confirmation for that request.
+4. Prepare the exact call using `baw contract-call preview --binanceChainId 56 --from <wallet> --to <verified-guard> --inputData <calldata> --json`. Inspect destination, chain, decoded calldata and fee. After separate explicit holder approval, run `baw contract-call execute --requestId <requestId> --json`. The holder completes any native confirmation requested by the wallet.
+5. Wait for the wallet's completed result and preserve the transaction hash. Independently verify the canonical receipt against chain 56 and the verified Guard. For tasks, include `--task-id`, `--artifact-hash` and `--task-status submitted|accepted` when running the receipt CLI. [Official external signing and execution](https://github.com/binance/binance-skills-hub/blob/main/skills/binance-web3/binance-agentic-wallet/references/external-sign.md)
 
 Never bypass the preview/confirmation sequence, inject an unreviewed custom gas setting, or treat locally generated signatures as holder consent. See `../MAINNET_ACTIVATION.md` for the complete ordered gates and recovery path.
 

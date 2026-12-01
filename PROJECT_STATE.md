@@ -1,5 +1,12 @@
 # PROJECT_STATE
 
+## Operation Mainnet · 2026-12-01
+
+- **VERIFIED** · PublicNode and BNB Chain RPCs agreed on chain 56, 0.00999 BNB, nonce 0 and no account code for the founder-designated deployer `0x6768dad9043a778E3a6fd3131bf52e37c1B02022`. With nonce 0, the expected CREATE address is `0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2`. The account-specific preview is unsigned. [Deployment wallet procedure](docs/DEPLOYMENT_WALLET_PROCEDURE.md)
+- **VERIFIED** · Separate automated review passes recompiled the exact `ab9011e` Guard and matched its source, creation, init-code and expected runtime hashes. RC2 contract, deployment controller, and pins remain frozen. [Candidate pins](releases/rc2-pins.json)
+- **IMPLEMENTED BUT UNVERIFIED on mainnet** · The adoption scanner waits for the chosen confirmation depth. The Observatory rejects reports that fail the reviewed-deployment block anchor or task observation reconciliation. [Indexer method](docs/DEVELOPER_QUICKSTART.md#adoption-evidence-indexer-pre-deployment)
+- **BLOCKED** · RC2 still requires attributable independent human review and exact founder transaction approval. Production activation requires a matching finalized receipt and BscScan source verification. No production Guard or holder receipts have been recorded. [Activation gates](MAINNET_ACTIVATION.md)
+
 ## Operation Crown · 2026-12-01
 
 - **VERIFIED** · The deployment candidate is the immutable RC2 Guard from `ab9011e9aaa5ac754a8af3596a33a0707c31c037`. Source and compiler pins are in [rc2-pins.json](releases/rc2-pins.json). The newer website changes use the same Guard ABI. [Architecture decision](DECISIONS.md#2026-12-01--crown-keeps-the-immutable-rc2-guard)
