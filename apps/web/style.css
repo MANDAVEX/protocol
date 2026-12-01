@@ -126,6 +126,8 @@ h1 {
   letter-spacing: -.061em;
 }
 h1 em { color: var(--gold); font-weight: inherit; font-style: normal; }
+h1 { text-wrap: balance; }
+.source-file { color: var(--gold); text-decoration: underline; text-underline-offset: .2em; }
 .lead { margin-top: 25px; font-size: clamp(15px, 1.34vw, 18px); font-weight: 500; }
 .sub { max-width: 540px; margin-top: 10px; color: var(--text-muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 21px; margin-top: 29px; }

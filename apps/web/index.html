@@ -29,12 +29,12 @@
   <main id="main" class="shell">
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">The authority layer for <em>autonomous intelligence.</em></h1>
-        <p class="lead">Identity is not authority. Autonomy is not permission.</p>
-        <p class="sub">Delegate a specific task to a verified agent. Bind the artifact and the reviewer to signed authority, then verify the result on chain.</p>
+        <h1 id="hero-title">Task authorization for <em>verified agents.</em></h1>
+        <p class="lead">One signed mandate names the agent, the task and the artifact.</p>
+        <p class="sub">Start with a public Agent ID lookup or reproduce an SDK checksum. Mission Control shows when on-chain execution is available.</p>
         <div class="actions">
           <a class="gold" href="#first-action">Start a task <span aria-hidden="true">↗</span></a>
-          <a class="textlink" href="#proofs">Verify a receipt <span aria-hidden="true">→</span></a>
+          <a class="textlink" href="#identity">Look up an Agent ID <span aria-hidden="true">→</span></a>
         </div>
       </div>
 
@@ -99,12 +99,12 @@
           </div>
           <section class="checksum-guide" id="checksum-guide" aria-labelledby="checksum-title" hidden>
             <h4 id="checksum-title">Release checksum report</h4>
-            <p>Use a public release file and the SHA-256 digest its maintainer published. The browser compares your local file with the digest you enter.</p>
+            <p>Save the <a class="source-file" href="https://raw.githubusercontent.com/MANDAVEX/protocol/33a400b32200d31a9df6dcfca4bfb26b3b1627da/packages/sdk/index.cjs" target="_blank" rel="noopener noreferrer">pinned MANDAVEX SDK file</a> and select it below. Its published digest is filled in. You can also enter another release and digest.</p>
             <form id="checksum-form">
               <label class="fieldLabel" for="checksum-url">Public release URL</label>
-              <input class="field" id="checksum-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://…" required>
+              <input class="field" id="checksum-url" type="url" spellcheck="false" autocomplete="off" value="https://raw.githubusercontent.com/MANDAVEX/protocol/33a400b32200d31a9df6dcfca4bfb26b3b1627da/packages/sdk/index.cjs" required>
               <label class="fieldLabel" for="checksum-expected">Published SHA-256 digest</label>
-              <input class="field" id="checksum-expected" pattern="[0-9a-fA-F]{64}" placeholder="64 hexadecimal characters" spellcheck="false" autocomplete="off" required>
+              <input class="field" id="checksum-expected" pattern="[0-9a-fA-F]{64}" value="cd915fd0dfe0440ba50381c017f198c0bef0e7ee186500948cacea96d8fade6b" spellcheck="false" autocomplete="off" required>
               <label class="fieldLabel" for="checksum-file">Downloaded public release file</label>
               <input class="field" id="checksum-file" type="file" required>
               <button class="outline full" id="checksum-create" type="submit">Create report</button>
