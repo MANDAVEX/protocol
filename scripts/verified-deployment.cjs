@@ -1,7 +1,7 @@
 const pins = require('../releases/rc2-pins.json');
 const { INDEPENDENT_BSC_ENDPOINTS } = require('./bsc-rpc.cjs');
 
-const isAddress = (value) => /^0x[0-9a-f]{40}$/i.test(value || '');
+const isAddress = (value) => typeof value === 'string' && /^0x[0-9a-f]{40}$/i.test(value);
 const isHash = (value) => typeof value === 'string' && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(value);
 const isCommit = (value) => /^[0-9a-f]{40}$/i.test(value || '');
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
@@ -87,4 +87,60 @@ function productionConfig(manifest) {
   };
 }
 
-module.exports = { isVerifiedDeployment, matchesIndependentReview, productionConfig };
+function prepareActivation({ base, verification, review, explorer }) {
+  if (!base?.network || !verification || !review || !explorer) {
+    throw new Error('Activation preparation requires the base manifest, finalized creation record, independent review and BscScan verification.');
+  }
+  if (base.status === 'DEPLOYED' && !same(base.deploymentTransaction, verification.transactionHash)) {
+    throw new Error('Preserve the current deployment in release history before activating a different Guard.');
+  }
+
+  const manifest = {
+    ...base,
+    status: 'DEPLOYED',
+    productionTransactionsEnabled: true,
+    guardSourceCommit: verification.sourceCommit,
+    guardSourceHash: verification.sourceSha256,
+    sourceCommit: verification.sourceCommit,
+    runtimeCodeHash: verification.runtimeCodeHash,
+    deploymentTransaction: verification.transactionHash,
+    deploymentBlock: verification.blockNumber,
+    deploymentBlockHash: verification.blockHash,
+    deploymentVerification: verification,
+    securityReview: review,
+    bscScanVerification: explorer,
+    network: {
+      ...base.network,
+      chainId: verification.chainId,
+      agentIdRegistry: verification.registry,
+      agentIdRegistryCodeHash: verification.registryCodeHash,
+      agentIdRegistryCodeHashCheckedAtBlock: verification.blockNumber,
+      mandavexGuard: verification.address,
+    },
+    adminPermissions: 'The verified RC2 Guard has no owner, upgrade, pause or withdrawal role. Agent ID registry administration is external.',
+  };
+  if (!isVerifiedDeployment(manifest)) {
+    throw new Error('The finalized creation, independent review and BscScan verification must match the same pinned RC2 deployment.');
+  }
+  return manifest;
+}
+
+if (require.main === module) {
+  try {
+    const [verification, review, explorer, ...extra] = process.argv.slice(2);
+    if (!verification || !review || !explorer || extra.length) {
+      throw new Error('Usage: node scripts/verified-deployment.cjs <finalized-creation.json> <independent-review.json> <bscscan-verification.json>');
+    }
+    const { readFileSync } = require('node:fs');
+    const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    const result = prepareActivation({
+      base: require('../deployments/manifest.json'), verification: read(verification), review: read(review), explorer: read(explorer),
+    });
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+  } catch (error) {
+    process.stderr.write(error.message + '\n');
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { isVerifiedDeployment, matchesIndependentReview, prepareActivation, productionConfig };

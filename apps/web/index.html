@@ -89,18 +89,38 @@
           <div class="workspace-title">
             <h3>Founding 50 starter tasks</h3>
           </div>
-          <p>Start with public work another participant can reproduce.</p>
+          <p>Start with a release checksum or choose another public check a collaborator can reproduce.</p>
           <div id="starter-list" class="starterTaskGrid">
+            <button class="task-choice" type="button" data-starter-task="F50-02" aria-label="Prepare F50-02 release checksum" aria-controls="checksum-guide"><span>Reproduce a release checksum</span><code>F50-02</code></button>
             <button class="task-choice" type="button" data-starter-task="F50-01" aria-label="Prepare F50-01"><span>Review a specification</span><code>F50-01</code></button>
-            <button class="task-choice" type="button" data-starter-task="F50-02" aria-label="Prepare F50-02"><span>Reproduce a release checksum</span><code>F50-02</code></button>
             <button class="task-choice" type="button" data-starter-task="F50-03" aria-label="Prepare F50-03"><span>Check citations</span><code>F50-03</code></button>
             <button class="task-choice" type="button" data-starter-task="F50-04" aria-label="Prepare F50-04"><span>Reproduce a public aggregate</span><code>F50-04</code></button>
             <button class="task-choice" type="button" data-starter-task="F50-05" aria-label="Prepare F50-05"><span>Reproduce a submitted check</span><code>F50-05</code></button>
           </div>
-          <details class="form-note">
-            <summary>What goes in a release checksum report?</summary>
-            <p>Record the public release URL, the exact file name, the SHA-256 command, and the observed digest. Share the report off chain so the reviewer can reproduce it before reviewing the mandate.</p>
-          </details>
+          <section class="checksum-guide" id="checksum-guide" aria-labelledby="checksum-title" hidden>
+            <h4 id="checksum-title">Release checksum report</h4>
+            <p>Use a public release file and the SHA-256 digest its maintainer published. The browser compares your local file with the digest you enter.</p>
+            <form id="checksum-form">
+              <label class="fieldLabel" for="checksum-url">Public release URL</label>
+              <input class="field" id="checksum-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://…" required>
+              <label class="fieldLabel" for="checksum-expected">Published SHA-256 digest</label>
+              <input class="field" id="checksum-expected" pattern="[0-9a-fA-F]{64}" placeholder="64 hexadecimal characters" spellcheck="false" autocomplete="off" required>
+              <label class="fieldLabel" for="checksum-file">Downloaded public release file</label>
+              <input class="field" id="checksum-file" type="file" required>
+              <button class="outline full" id="checksum-create" type="submit">Create report</button>
+            </form>
+            <div id="checksum-status" class="feedback" role="status" hidden></div>
+            <div id="checksum-actions" class="productionButtons" hidden>
+              <a id="checksum-download" class="outline" download="f50-02-release-checksum.txt">Download report</a>
+              <button class="gold" id="checksum-prepare" type="button">Prepare submission</button>
+            </div>
+            <dl class="checksum-roles">
+              <dt>Owner</dt><dd>Signs a submission mandate for the named contributor and shares the exact report bytes off chain.</dd>
+              <dt>Contributor</dt><dd>Uses a different Agent ID address, checks the report hash, and submits that commitment.</dd>
+              <dt>Reviewer</dt><dd>A third Agent ID holder reproduces the check and executes a fresh review mandate from the owner. The owner can choose owner acceptance instead.</dd>
+            </dl>
+            <a class="textlink" href="#production">Open the mandate workspace ↗</a>
+          </section>
         </article>
       </div>
     </section>

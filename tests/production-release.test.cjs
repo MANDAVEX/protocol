@@ -4,7 +4,7 @@ const { getAddress, getCreateAddress, id, Interface, keccak256, toQuantity } = r
 const { candidateBuild } = require('../scripts/guard-candidate.cjs');
 const { assertCreation, assertApprovedPreview, corroborateCreation, checkedBudget, verify } = require('../scripts/deploy-controller.cjs');
 const { INDEPENDENT_BSC_ENDPOINTS } = require('../scripts/bsc-rpc.cjs');
-const { isVerifiedDeployment, productionConfig } = require('../scripts/verified-deployment.cjs');
+const { isVerifiedDeployment, prepareActivation, productionConfig } = require('../scripts/verified-deployment.cjs');
 const { reviewedDeploymentFixture } = require('./fixtures/reviewed-deployment.cjs');
 
 test('only the reviewed RC2 deployment manifest unlocks site configuration', () => {
@@ -44,6 +44,33 @@ test('deployment budget uses exact arithmetic and refuses more than ten dollars 
   assert.doesNotThrow(() => checkedBudget('0.02', '500'));
   assert.throws(() => checkedBudget('0.020000000000000001', '500'), /exceeds \$10/);
   assert.throws(() => checkedBudget('0.02', '0'), /must be greater than zero/);
+});
+
+test('activation preparation builds from the corroborated creation without mutating the predeployment manifest', () => {
+  const build = candidateBuild();
+  const base = require('../deployments/manifest.json');
+  const release = reviewedDeploymentFixture({ build, guard: '0x' + '12'.repeat(20), sourceCommit: '1'.repeat(40),
+    blockNumber: 42, blockHash: id('activation block'), transactionHash: id('activation transaction') });
+  const inputs = { base, verification: release.deploymentVerification, review: release.securityReview, explorer: release.bscScanVerification };
+  const original = structuredClone(base);
+  const prepared = prepareActivation(inputs);
+  assert.deepEqual(base, original);
+  assert.equal(prepared.deploymentVerification, release.deploymentVerification);
+  assert.equal(prepared.deploymentTransaction, release.deploymentTransaction);
+  assert.equal(prepared.network.agentIdRegistryCodeHashCheckedAtBlock, 42);
+  assert.equal(productionConfig(prepared).status, 'VERIFIED_AND_ENABLED');
+  assert.deepEqual(prepareActivation({ ...inputs, base: prepared }), prepared);
+
+  for (const mismatch of [
+    { review: null },
+    { review: { ...inputs.review, materialFindingsResolved: false } },
+    { verification: { ...inputs.verification, previewMatched: false } },
+    { explorer: { ...inputs.explorer, status: 'UNVERIFIED' } },
+    { explorer: { ...inputs.explorer, url: 'https://bscscan.com/address/0x' + '33'.repeat(20) + '#code' } },
+  ]) {
+    assert.throws(() => prepareActivation({ ...inputs, ...mismatch }), /activation preparation requires|must match/i);
+  }
+  assert.throws(() => prepareActivation({ ...inputs, base: { ...prepared, deploymentTransaction: id('previous deployment') } }), /release history/);
 });
 
 test('receipt verification binds the zero-value creation to the preview account, nonce, input and fee', () => {

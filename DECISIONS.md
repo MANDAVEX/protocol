@@ -104,3 +104,9 @@ Wait for the configured confirmation depth before scanning the deployment block.
 ## 2026-12-01 — Require receipt evidence for application activation
 
 Use the frozen Ignition controller and founder's wallet for contract creation. Use Crown to compare the mined transaction with the saved request and independent review record. Both PublicNode and BNB Chain must report finality and agree on the creation, canonical receipt, and runtime at its block. The application and Observatory require the corroborated record, the independent review, and exact BscScan source verification before they recognize a deployment.
+
+## 2026-12-01 — Keep the Libertas launch to public artifacts on frozen RC2
+
+Recommend the existing immutable and non-custodial Guard for a limited public-artifact release. A qualified conflict-free human can review the exact frozen candidate. A commercial certificate is optional under the published competition rules. The launch still requires an attributable written report, resolved material findings, and the founder’s confirmation of the exact transaction. [Official competition rules](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
+
+The shared task-ID namespace exposes an availability risk once an identifier is public. Fresh IDs and preflight checks support recovery, and the signed scope and artifact binding continue to protect existing tasks. BNB Chain transaction order controls competing closure and revocation. The external Agent ID registry controls eligibility. Removing the demo action would leave those residuals. Issuer-scoped IDs require a separately reviewed version, an updated ABI and clients, and preserved verification for old receipts.

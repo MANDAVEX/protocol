@@ -1,8 +1,9 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const { chromium, firefox, webkit } = require('playwright');
-const { id } = require('ethers');
+const { id, keccak256 } = require('ethers');
 
 const root = path.resolve(__dirname, '..');
 const evidenceDir = path.join(root, 'out/crown/browser');
@@ -88,6 +89,40 @@ async function run() {
       if (preparedStarter.action !== 'submit' || !/^0x[0-9a-f]{64}$/i.test(preparedStarter.taskId) || preparedStarter.executor !== '' || !preparedStarter.status.includes('F50-01 selected')) {
         throw new Error(`${viewport.name}: starter task selection did not prepare a scoped submission ${JSON.stringify(preparedStarter)}`);
       }
+      await page.getByRole('button', { name: 'Prepare F50-02' }).click();
+      const checksum = page.getByRole('region', { name: 'Release checksum report' });
+      const releaseUrl = 'https://example.org/releases/checksum-fixture';
+      const releaseFile = Buffer.from('Local smoke-test release artifact\n');
+      const publishedDigest = createHash('sha256').update(releaseFile).digest('hex');
+      await checksum.getByLabel('Public release URL').fill(releaseUrl);
+      await checksum.getByLabel('Published SHA-256 digest').fill('0'.repeat(64));
+      await checksum.getByLabel('Downloaded public release file').setInputFiles({ name: 'release.txt', mimeType: 'text/plain', buffer: releaseFile });
+      await checksum.getByRole('button', { name: 'Create report' }).click();
+      await checksum.getByText('The file differs from the supplied SHA-256 digest. The report records the mismatch.', { exact: true }).waitFor();
+      await checksum.getByLabel('Published SHA-256 digest').fill(publishedDigest);
+      if (await checksum.getByRole('button', { name: 'Prepare submission' }).isVisible()) throw new Error(`${viewport.name}: edited checksum inputs retained a stale report`);
+      await checksum.getByRole('button', { name: 'Create report' }).click();
+      await checksum.getByText('The file matches the supplied SHA-256 digest. Download the report to share its exact bytes.', { exact: true }).waitFor();
+      const downloadEvent = page.waitForEvent('download');
+      await checksum.getByRole('link', { name: 'Download report' }).click();
+      const download = await downloadEvent;
+      const report = fs.readFileSync(await download.path());
+      const reportText = report.toString('utf8');
+      if (!reportText.includes(releaseUrl) || !reportText.includes('Observed SHA-256 = ' + publishedDigest) || !reportText.includes('Result = Match')) {
+        throw new Error(`${viewport.name}: downloaded checksum report does not record the reproduced digest`);
+      }
+      let checksumScreenshot;
+      if (!publicMode && engineName === 'chromium' && ['390', '1440'].includes(viewport.name)) {
+        const output = path.join(screenshotDir, `libertas-checksum-${viewport.name}.png`);
+        await checksum.screenshot({ path: output });
+        checksumScreenshot = path.relative(root, output).replaceAll(path.sep, '/');
+      }
+      await checksum.getByRole('button', { name: 'Prepare submission' }).click();
+      if (await page.locator('#production-artifact-hash').inputValue() !== keccak256(report) ||
+          await page.locator('#production-action').inputValue() !== 'submit' ||
+          !/^0x[0-9a-f]{64}$/i.test(await page.locator('#production-task-id').inputValue())) {
+        throw new Error(`${viewport.name}: checksum submission does not bind the exact downloaded report bytes`);
+      }
       await page.waitForFunction((expected) => document.querySelector('#production-status')?.textContent.startsWith(expected), enabled ? 'READY' : 'BLOCKED', { timeout: 10000 });
       if ((await page.locator('#production-prepare').isEnabled()) !== enabled || (await page.locator('#production-execute').isEnabled()) !== enabled) {
         throw new Error(`${viewport.name}: production controls do not match the release configuration`);
@@ -164,6 +199,8 @@ async function run() {
         localArtifactMatchAndMismatch: 'PASS',
         missionControlAndWalletGuide: 'PASS',
         starterTaskSelectionAndReleaseGate: 'PASS',
+        checksumReportAndCommitment: 'PASS',
+        checksumScreenshot,
         localProofExplorerReceipts: proofCount,
         accessibleNamesAndKeyboardFocus: 'PASS',
         pageErrors,

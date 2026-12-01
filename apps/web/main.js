@@ -20,7 +20,8 @@ async function fetchJson(url) {
 }
 
 const releaseUrl = 'production-config.json?v=' + encodeURIComponent(buildVersion);
-import('./production-workflow.bundle.js?v=' + encodeURIComponent(buildVersion))
+const productionWorkflow = import('./production-workflow.bundle.js?v=' + encodeURIComponent(buildVersion));
+productionWorkflow
   .then(async ({ mountProductionWorkflow, mountProofExplorer }) => {
     const config = await fetchJson(releaseUrl).catch(() => null);
     mountProductionWorkflow(config);
@@ -57,26 +58,103 @@ const tasks = {
   'F50-05': 'Independently reproduce a previous public check and submit your notes.',
 };
 const taskButtons = document.querySelectorAll('[data-starter-task]');
+const checksumTask = 'F50-02';
+const checksumGuide = $('#checksum-guide');
+
+const hex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+function prepareStarterTask(task, artifactHash = '') {
+  $('#production-action').value = 'submit';
+  $('#production-task-id').value = '0x' + hex(crypto.getRandomValues(new Uint8Array(32)));
+  $('#production-executor').value = '';
+  $('#production-artifact-hash').value = artifactHash;
+  $('#production-artifact-file').value = '';
+  $('#production-artifact-hash').setCustomValidity('');
+  const status = $('#starter-task-status');
+  status.hidden = false;
+  status.textContent = artifactHash
+    ? task + ' prepared · Report commitment set. Enter the contributor’s public address.'
+    : task + ' selected · ' + tasks[task];
+  $('#production').scrollIntoView({ block: 'start' });
+  $('#production-executor').focus({ preventScroll: true });
+}
+
 for (const button of taskButtons) {
   button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', () => {
     const task = button.dataset.starterTask;
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    const taskId = '0x' + Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
     for (const choice of taskButtons) choice.setAttribute('aria-pressed', String(choice === button));
-    $('#production-action').value = 'submit';
-    $('#production-task-id').value = taskId;
-    $('#production-executor').value = '';
-    $('#production-artifact-hash').value = '';
-    $('#production-artifact-file').value = '';
-    $('#production-artifact-hash').setCustomValidity('');
-    const status = $('#starter-task-status');
-    status.hidden = false;
-    status.textContent = task + ' selected · ' + tasks[task];
-    $('#production').scrollIntoView({ block: 'start' });
-    $('#production-executor').focus({ preventScroll: true });
+    checksumGuide.hidden = task !== checksumTask;
+    if (task === checksumTask) {
+      $('#checksum-url').focus();
+      return;
+    }
+    prepareStarterTask(task);
   });
 }
+
+const checksumForm = $('#checksum-form');
+const checksumStatus = $('#checksum-status');
+const checksumActions = $('#checksum-actions');
+const checksumDownload = $('#checksum-download');
+let checksumReportUrl = '';
+let checksumReportHash = '';
+let checksumRevision = 0;
+
+function clearChecksumReport() {
+  checksumRevision += 1;
+  if (checksumReportUrl) URL.revokeObjectURL(checksumReportUrl);
+  checksumReportUrl = '';
+  checksumReportHash = '';
+  checksumDownload.removeAttribute('href');
+  checksumActions.hidden = true;
+  checksumStatus.hidden = true;
+}
+
+checksumForm.addEventListener('input', clearChecksumReport);
+checksumForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearChecksumReport();
+  const revision = checksumRevision;
+  const releaseUrl = new URL($('#checksum-url').value);
+  const expected = $('#checksum-expected').value.toLowerCase();
+  const file = $('#checksum-file').files[0];
+  checksumStatus.hidden = false;
+  if (!['https:', 'http:'].includes(releaseUrl.protocol) || releaseUrl.username || releaseUrl.password) {
+    checksumStatus.textContent = 'Use a public HTTP or HTTPS release URL without login details.';
+    return;
+  }
+  checksumStatus.textContent = 'Checking the file locally…';
+  try {
+    const observed = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())));
+    const matches = observed === expected;
+    const report = new Blob([[
+      'F50-02 Release checksum report', '',
+      'Public release URL = ' + releaseUrl.href,
+      'Artifact filename = ' + JSON.stringify(file.name),
+      'Method = SHA-256 over the release file bytes',
+      'Published SHA-256 as supplied = ' + expected,
+      'Observed SHA-256 = ' + observed,
+      'Result = ' + (matches ? 'Match' : 'Mismatch'), '',
+    ].join('\n')], { type: 'text/plain;charset=utf-8' });
+    const { hashArtifactFile } = await productionWorkflow;
+    const commitment = await hashArtifactFile(report);
+    if (revision !== checksumRevision) return;
+    checksumReportUrl = URL.createObjectURL(report);
+    checksumReportHash = commitment;
+    checksumDownload.href = checksumReportUrl;
+    checksumActions.hidden = false;
+    checksumStatus.textContent = matches
+      ? 'The file matches the supplied SHA-256 digest. Download the report to share its exact bytes.'
+      : 'The file differs from the supplied SHA-256 digest. The report records the mismatch.';
+  } catch {
+    if (revision === checksumRevision) checksumStatus.textContent = 'Could not create the report. Check that the file is readable and reload if the problem continues.';
+  }
+});
+
+$('#checksum-prepare').addEventListener('click', () => {
+  if (checksumReportHash) prepareStarterTask(checksumTask, checksumReportHash);
+});
 
 async function rpc(method, params) {
   const response = await fetch(RPC_URL, {

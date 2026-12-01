@@ -140,7 +140,8 @@ async function preflightWalletContext({ config, provider, issuer, executor, acti
   ]);
   if (getAddress(configuredRegistry) !== checked.registryAddress || deployedChainId !== BigInt(checked.chainId)) throw new Error('Guard registry or deployment chain does not match the activation manifest.');
   if (issuerBalance === 0n || executorBalance === 0n) throw new Error('Issuer or executor currently has no Agent ID; signing is blocked.');
-  if (action === 'submit' && (getAddress(issuer) === getAddress(executor) || Number(task.status) !== 0)) throw new Error('Submission needs distinct owner/contributor addresses and a new task ID.');
+  if (action === 'submit' && getAddress(issuer) === getAddress(executor)) throw new Error('Choose a contributor address distinct from the owner.');
+  if (action === 'submit' && Number(task.status) !== 0) throw new Error('This task ID is already in use. The owner can generate a fresh ID and sign a new submission mandate for the same artifact.');
   if (action !== 'submit' && (Number(task.status) !== 1 || getAddress(task.owner) !== getAddress(issuer) ||
       task.artifactHash.toLowerCase() !== artifactHash.toLowerCase())) {
     throw new Error('Acceptance requires the owner’s submitted task and the exact artifact hash.');

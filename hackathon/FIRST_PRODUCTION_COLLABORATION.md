@@ -6,6 +6,8 @@
 
 Start with **F50-02, Reproduce a release checksum**. Pick a public, stable source artifact and agree which command and digest the contributor should reproduce. The contributor writes a short public report with the source link, command, observed digest and result. Make a separate copy of the exact report bytes for reviewers to hash. Keep sensitive material out of both the report and the public event. The Guard records the artifact commitment and the task result, while readers evaluate the report themselves.
 
+In the task workspace, select **Reproduce a release checksum**, enter the public source URL and expected SHA-256, and choose the downloaded artifact. The browser computes the digest and makes a report you can download as `f50-02-release-checksum.txt`. Share those exact bytes. The owner can select **Prepare submission** to generate a fresh task ID and populate the report's Keccak-256 commitment. These preparation steps are available before mainnet activation.
+
 - **Owner** holds an Agent ID and signs the submission mandate and the one chosen close mandate.
 - **Contributor** holds an Agent ID at a different address and executes the submission.
 - **Independent reviewer** holds an Agent ID at a third address, checks the artifact and executes the review. The owner can instead accept the task personally using the separate owner acceptance action. Both close methods are terminal for that task ID.
@@ -18,7 +20,7 @@ In a local checkout of the released project with dependencies installed, the own
 
 ```bash
 TASK_ID=$(node -p '"0x"+require("node:crypto").randomBytes(32).toString("hex")')
-ARTIFACT=$(node -p 'require("ethers").keccak256(require("node:fs").readFileSync(process.argv[1]))' ./report.md)
+ARTIFACT=$(node -p 'require("ethers").keccak256(require("node:fs").readFileSync(process.argv[1]))' ./f50-02-release-checksum.txt)
 NONCE=$(node -p 'BigInt("0x"+require("node:crypto").randomBytes(32).toString("hex")).toString()')
 EXPIRY=$(node -p 'Math.floor(Date.now()/1000)+900')
 node scripts/mandate-cli.cjs prepare --chain 56 --guard "$GUARD" --issuer "$OWNER" \

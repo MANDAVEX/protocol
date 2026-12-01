@@ -1,5 +1,12 @@
 # PROJECT_STATE
 
+## Operation Libertas · 2026-12-01
+
+- **VERIFIED** · The dedicated MetaMask account passed the read-only BNB Smart Chain check. The frozen RC2 build reproduced, its constructor and code hashes match, and the new unsigned fee check stays within the founder’s USD 10 limit.
+- **VERIFIED** · Founder-approved no-fee review inquiries to HashDit and Guardian were confirmed in Gmail Sent. No reviewer has accepted the scope or delivered the written report.
+- **IMPLEMENTED BUT UNVERIFIED on mainnet** · Crown assembles the activation manifest from a corroborated creation receipt, the independent review record, and the exact BscScan source record. [Activation procedure](docs/BSC_SCAN_VERIFICATION.md)
+- **BLOCKED** · Mainnet deployment remains gated on independent review and founder wallet confirmation. The existing public preview serves `33a400b`.
+
 ## Final launch authorization · 2026-12-01
 
 - **IMPLEMENTED BUT UNVERIFIED on mainnet** · Crown requires the exact saved wallet request, independent human review, matching finalized creation evidence from two RPC operators, and the canonical BscScan source verification link before activation. Proof Explorer compares an artifact's exact local bytes to a supplied digest or a verified receipt commitment. [Activation procedure](docs/BSC_SCAN_VERIFICATION.md)
