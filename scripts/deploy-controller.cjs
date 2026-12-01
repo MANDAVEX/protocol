@@ -1,13 +1,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { isDeepStrictEqual } = require('node:util');
 const { execFileSync } = require('node:child_process');
 const {
-  Contract, ContractFactory, JsonRpcProvider, ZeroAddress, formatUnits,
+  Contract, ContractFactory, FetchRequest, JsonRpcProvider, ZeroAddress, formatUnits,
   getAddress, getCreateAddress, keccak256, parseUnits, toQuantity,
 } = require('ethers');
 const { contract, mock } = require('./compile-contract.cjs');
-const { candidateBuild, expectedRuntime } = require('./guard-candidate.cjs');
-const { resolveBscRpc } = require('./bsc-rpc.cjs');
+const { candidateBuild, expectedRuntime, sha256 } = require('./guard-candidate.cjs');
+const { INDEPENDENT_BSC_ENDPOINTS, resolveBscRpc } = require('./bsc-rpc.cjs');
 const { matchesIndependentReview } = require('./verified-deployment.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -244,54 +245,119 @@ function assertCreation(tx, receipt, build, preview) {
   }
 }
 
-async function verify(txHash, preview) {
-  assertCandidate();
-  if (!/^0x[0-9a-f]{64}$/i.test(txHash || '')) throw new Error('Supply a transaction hash.');
-  const build = candidateBuild();
-  const { rpc, provider } = await checkedProvider(build);
-  try {
-    const [tx, receipt] = await Promise.all([
-      provider.getTransaction(txHash),
-      provider.getTransactionReceipt(txHash),
-    ]);
-    assertCreation(tx, receipt, build, preview);
-    if (receipt.blockNumber > rpc.checkedAtBlock) {
-      throw new Error('Wait until the agreeing RPC endpoints have reached the deployment block, then verify again.');
-    }
-    const address = getAddress(receipt.contractAddress);
-    const blockNumber = receipt.blockNumber;
-    const guard = new Contract(address, contract.abi, provider);
-    const [block, finalized, runtime, registryCode, registry, chainId] = await Promise.all([
-      provider.getBlock(blockNumber),
-      provider.getBlock('finalized'),
-      provider.getCode(address, blockNumber),
-      provider.getCode(build.registry, blockNumber),
-      guard.agentId({ blockTag: blockNumber }),
-      guard.deploymentChainId({ blockTag: blockNumber }),
-    ]);
-    if (!finalized || finalized.number < blockNumber) {
-      throw new Error('The BSC deployment block has not been reported finalized. Verify again before activation.');
-    }
-    if (block?.hash !== receipt.blockHash || tx.blockHash !== receipt.blockHash ||
-        runtime.toLowerCase() !== build.runtime.toLowerCase() ||
-        keccak256(registryCode).toLowerCase() !== build.registryCodeHash.toLowerCase() ||
-        getAddress(registry) !== getAddress(build.registry) || chainId !== 56n) {
-      throw new Error('Receipt block, deployed runtime, constructor registry or immutable chain mismatch.');
-    }
-    return {
-      status: 'VERIFIED', scope: 'BSC receipt, creation input and runtime at the receipt block',
-      chainId: 56, transactionHash: receipt.hash, deployer: tx.from, address, blockNumber,
-      blockHash: receipt.blockHash, finalizedAtHeight: finalized.number, gasUsed: receipt.gasUsed.toString(),
-      feeBnb: formatUnits(receipt.gasUsed * receipt.gasPrice, 18),
-      sourceSha256: build.sourceSha256, initCodeSha256: build.deploymentInitCodeSha256,
-      runtimeCodeHash: keccak256(runtime), runtimeBytes: (runtime.length - 2) / 2,
-      registry, registryCodeHash: keccak256(registryCode),
-      previewMatched: Boolean(preview),
-      bscScan: `https://bscscan.com/address/${address}#code`,
-    };
-  } finally {
-    provider.destroy();
+const sameHex = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+const isHash = (value) => typeof value === 'string' && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(value);
+
+function assertApprovedPreview(preview, review, build) {
+  if (!preview || !matchesIndependentReview(review, preview.sourceCommit)) {
+    throw new Error('Activation verification requires the saved wallet preview and an independent review of its source checkpoint.');
   }
+  if (preview.stage !== 'UNSIGNED DEPLOYMENT PREVIEW' || preview.chainId !== build.chainId ||
+      !sameHex(preview.registry, build.registry) || !sameHex(preview.registryCodeHash, build.registryCodeHash) ||
+      !isDeepStrictEqual(preview.constructorArguments, [build.registry]) ||
+      preview.hashes?.sourceHash !== build.sourceSha256 || preview.hashes.bytecodeHash !== build.creationBytecodeSha256 ||
+      preview.hashes.initCodeHash !== build.deploymentInitCodeSha256 || preview.hashes.runtimeCodeHash !== build.runtimeCodeHash ||
+      preview.hashes.compiler !== build.compiler || !Number.isSafeInteger(preview.nonce) || preview.nonce < 0) {
+    throw new Error('Saved wallet preview does not match the pinned RC2 build, constructor or network.');
+  }
+  const from = getAddress(preview.deployer);
+  const gasLimit = BigInt(preview.gasLimit);
+  const gasPrice = BigInt(preview.gasPriceWei);
+  const fee = gasLimit * gasPrice;
+  const { ceiling, priceUsd } = checkedBudget(preview.maximumBnbBudget, preview.bnbUsdQuote);
+  const expectedRequest = {
+    from, chainId: toQuantity(build.chainId), type: '0x0', nonce: toQuantity(preview.nonce),
+    data: build.initCode, value: '0x0', gas: toQuantity(gasLimit), gasPrice: toQuantity(gasPrice),
+  };
+  if (from === ZeroAddress || !isDeepStrictEqual(preview.walletRequest, expectedRequest) ||
+      !sameHex(preview.expectedContractAddress, getCreateAddress({ from, nonce: preview.nonce })) ||
+      gasLimit <= 0n || gasPrice <= 0n || fee > ceiling || String(fee) !== preview.maxCostWei ||
+      formatUnits(fee, 18) !== preview.maxFeeBnb || usdEquivalent(fee, priceUsd) !== preview.maxFeeUsdAtQuote) {
+    throw new Error('Saved wallet request or maximum fee differs from the reviewed zero-value creation preview.');
+  }
+  return sha256(Buffer.from(JSON.stringify(expectedRequest)));
+}
+
+async function observeCreation(provider, txHash, build, preview) {
+  const [network, tx, receipt] = await Promise.all([
+    provider.getNetwork(), provider.getTransaction(txHash), provider.getTransactionReceipt(txHash),
+  ]);
+  assertCreation(tx, receipt, build, preview);
+  if (network.chainId !== BigInt(build.chainId) || !sameHex(tx.hash, txHash) || !sameHex(receipt.hash, txHash) ||
+      !Number.isSafeInteger(receipt.blockNumber) || receipt.blockNumber < 1 || tx.blockNumber !== receipt.blockNumber ||
+      !isHash(receipt.blockHash) || !sameHex(tx.blockHash, receipt.blockHash) ||
+      !sameHex(tx.from, receipt.from) || receipt.to !== null || receipt.gasUsed <= 0n ||
+      receipt.gasUsed > tx.gasLimit || receipt.gasPrice !== tx.gasPrice) {
+    throw new Error('Transaction and receipt disagree on the deployment account, fee, chain or block.');
+  }
+
+  const address = getAddress(receipt.contractAddress);
+  const blockNumber = receipt.blockNumber;
+  const guard = new Contract(address, contract.abi, provider);
+  const [block, finalized, runtime, registryCode, registry, chainId] = await Promise.all([
+    provider.getBlock(blockNumber), provider.getBlock('finalized'),
+    provider.getCode(address, blockNumber), provider.getCode(build.registry, blockNumber),
+    guard.agentId({ blockTag: blockNumber }), guard.deploymentChainId({ blockTag: blockNumber }),
+  ]);
+  if (!Number.isSafeInteger(finalized?.number) || !isHash(finalized.hash) || finalized.number < blockNumber) {
+    throw new Error('This RPC has not reported the deployment block finalized.');
+  }
+  if (block?.number !== blockNumber || !sameHex(block.hash, receipt.blockHash) ||
+      (finalized.number === blockNumber && !sameHex(finalized.hash, receipt.blockHash)) ||
+      !sameHex(runtime, build.runtime) || !sameHex(keccak256(registryCode), build.registryCodeHash) ||
+      !sameHex(registry, build.registry) || chainId !== BigInt(build.chainId)) {
+    throw new Error('Canonical receipt block, runtime, immutable chain or registry mismatch.');
+  }
+  return {
+    finalizedAtHeight: finalized.number,
+    finalizedBlockHash: finalized.hash.toLowerCase(),
+    facts: {
+      transactionHash: txHash.toLowerCase(), deployer: getAddress(tx.from), address, blockNumber,
+      blockHash: receipt.blockHash.toLowerCase(), gasUsed: receipt.gasUsed.toString(),
+      feeBnb: formatUnits(receipt.gasUsed * receipt.gasPrice, 18),
+      runtimeCodeHash: keccak256(runtime), runtimeBytes: (runtime.length - 2) / 2,
+      registry: build.registry, registryCodeHash: keccak256(registryCode),
+    },
+  };
+}
+
+function verificationProvider(url) {
+  const request = new FetchRequest(url);
+  request.timeout = 10000;
+  return new JsonRpcProvider(request, undefined, { batchMaxCount: 1 });
+}
+
+async function corroborateCreation(txHash, build, preview, createProvider) {
+  const observations = await Promise.allSettled(INDEPENDENT_BSC_ENDPOINTS.map(async (endpoint) => {
+    const provider = createProvider(endpoint);
+    try { return { endpoint, ...await observeCreation(provider, txHash, build, preview) }; }
+    finally { provider.destroy(); }
+  }));
+  const failed = observations.find((result) => result.status === 'rejected');
+  if (failed) throw new Error(`Two independent BSC RPC operators must verify the finalized creation. ${failed.reason.message}`);
+  const [first, second] = observations.map(({ value }) => value);
+  if (!isDeepStrictEqual(first.facts, second.facts) ||
+      (first.finalizedAtHeight === second.finalizedAtHeight && first.finalizedBlockHash !== second.finalizedBlockHash)) {
+    throw new Error('The BSC RPC operators disagree on the finalized deployment receipt or block.');
+  }
+  return {
+    ...first.facts,
+    rpcObservations: [first, second].map(({ endpoint, finalizedAtHeight, finalizedBlockHash }) => ({ endpoint, finalizedAtHeight, finalizedBlockHash })),
+  };
+}
+
+async function verify(txHash, preview, review) {
+  if (!isHash(txHash)) throw new Error('Supply a transaction hash.');
+  const build = candidateBuild();
+  const previewRequestSha256 = assertApprovedPreview(preview, review, build);
+  const facts = await corroborateCreation(txHash, build, preview, verificationProvider);
+  return {
+    status: 'VERIFIED', scope: 'Saved wallet request and finalized BSC deployment independently corroborated',
+    chainId: build.chainId, ...facts,
+    sourceCommit: preview.sourceCommit, sourceSha256: build.sourceSha256, initCodeSha256: build.deploymentInitCodeSha256,
+    previewMatched: true, previewRequestSha256,
+    bscScan: `https://bscscan.com/address/${facts.address}#code`,
+  };
 }
 
 function option(args, name) {
@@ -320,9 +386,11 @@ async function main(argv = process.argv.slice(2)) {
   } else if (mode === 'local-deploy') result = await deployLocal(args[0]);
   else if (mode === 'verify') {
     const preview = option(args, '--preview');
-    result = await verify(args[0], preview ? loadJson(preview) : undefined);
+    const review = option(args, '--review-file');
+    if (!preview || !review) throw new Error('Supply --preview and --review-file for activation verification.');
+    result = await verify(args[0], loadJson(preview), loadJson(review));
   } else {
-    throw new Error('Usage: deploy-controller.cjs quote|prepare|wallet --ceiling-bnb BNB --bnb-usd USD [--review-file PATH] | local-deploy [URL] | verify TX_HASH [--preview PATH]');
+    throw new Error('Usage: deploy-controller.cjs quote|prepare|wallet --ceiling-bnb BNB --bnb-usd USD [--review-file PATH] | local-deploy [URL] | verify TX_HASH --preview PATH --review-file PATH');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   return result;
@@ -333,6 +401,6 @@ if (require.main === module) main().catch((error) => {
   process.exitCode = 1;
 });
 module.exports = {
-  assertCandidate, assertCreation, expectedRuntime, parseBnbCeiling, checkedBudget,
+  assertCandidate, assertCreation, assertApprovedPreview, corroborateCreation, expectedRuntime, parseBnbCeiling, checkedBudget,
   gasLimitWithHeadroom, prepare, quote, deployLocal, verify, main,
 };

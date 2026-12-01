@@ -235,6 +235,11 @@ h1 em { color: var(--gold); font-weight: inherit; font-style: normal; }
 .address { margin-top: 18px; color: var(--gold); font: 13px var(--mono); overflow-wrap: anywhere; }
 .passport-check { display: block; margin-top: 12px; }
 #passport-share { margin-top: 12px; }
+.proof-layout { align-items: start; grid-template-areas: 'receipt artifact' 'passport artifact'; grid-template-rows: auto 1fr; }
+#task-receipt { grid-area: receipt; }
+#artifact-check { grid-area: artifact; }
+#passport { grid-area: passport; }
+.artifact-result { overflow-wrap: anywhere; }
 .evidence-fields { display: grid; gap: 0; margin-top: 10px; overflow-wrap: anywhere; }
 .evidence-fields div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .evidence-fields dt { color: var(--text-muted); font-size: 12px; }
@@ -304,6 +309,7 @@ summary { cursor: pointer; color: var(--gold); font: 12px/1.4 var(--mono); }
   .heroFoot a { padding: 11px 8px; }
   .heroFoot span { font-size: 10px; }
   .section-head, .first-grid, .productionGrid, .arenaTools, .developer-links { grid-template-columns: minmax(0, 1fr); }
+  .proof-layout { grid-template-areas: 'receipt' 'artifact' 'passport'; grid-template-rows: auto; }
   .product-section { padding-block: 39px; }
   .section-head { margin-bottom: 18px; }
   .judgeSteps { grid-template-columns: minmax(0, 1fr); }

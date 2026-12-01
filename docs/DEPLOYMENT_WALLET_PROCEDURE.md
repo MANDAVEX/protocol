@@ -42,13 +42,13 @@ npm run deploy:control -- wallet --ceiling-bnb 0.001 --bnb-usd $bnBUsd --review-
 
 In the founder's regular browser with an injected wallet that supports direct contract creation, open the loopback URL printed by the terminal. Select BNB Smart Chain mainnet and the designated account. Click **Check my wallet**, inspect the request, check the acknowledgement and click **Open wallet approval**. Approve inside the wallet only if chain 56, sender, nonce, zero value, omitted recipient, exact init code, gas limit and gas price match the preview. The expected CREATE address depends on the pending nonce. If the wallet changes the request or the quote expires, decline it and generate a fresh preview. The BNB amount is exact for the legacy request and its USD equivalent is a market estimate.
 
-The local browser utility keeps a copy at `out/ignition/deployment-preview.json`. If the wallet returns a transaction hash, verify the mined transaction against that copy:
+The local browser utility keeps a copy in Ignition at `out/ignition/deployment-preview.json`. If the wallet returns a transaction hash, run the corroborating verifier from Crown with that exact preview and independent review record.
 
 ```powershell
 $txHash = Read-Host 'Confirmed deployment transaction hash'
-npm run --silent deploy:control -- verify $txHash --preview out/ignition/deployment-preview.json
+npm run --silent deploy:control -- verify $txHash --preview ../MANDAVEX-Ignition-RC2/out/ignition/deployment-preview.json --review-file ../MANDAVEX-Ignition-RC2/out/ignition/independent-review.json
 ```
 
-The command checks the exact init code, sender, nonce, gas fields and creation address. It also checks the canonical block, deployed bytecode and immutable registry and chain. Continue with the [BscScan and Pages activation procedure](BSC_SCAN_VERIFICATION.md).
+The command checks the exact init code, sender, nonce, gas fields and creation address. Both RPC operators must report finality and agree on the canonical block, deployed bytecode, and immutable registry and chain. Save the output for the activation manifest. [BscScan and Pages activation procedure](BSC_SCAN_VERIFICATION.md)
 
 The wallet handoff has local fixture coverage. A live wallet's handling of direct contract creation still needs to be confirmed in its native prompt. The Binance Agentic Wallet documents `contract-call` for existing targets and requires `--to` on EVM. Use it for the later Guard task calls. [Ethereum JSON-RPC](https://ethereum.org/en/developers/docs/apis/json-rpc/#eth_sendtransaction) · [Binance external signing](https://github.com/binance/binance-skills-hub/blob/main/skills/binance-web3/binance-agentic-wallet/references/external-sign.md)

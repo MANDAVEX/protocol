@@ -2,6 +2,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium, firefox, webkit } = require('playwright');
+const { id } = require('ethers');
 
 const root = path.resolve(__dirname, '..');
 const evidenceDir = path.join(root, 'out/crown/browser');
@@ -64,6 +65,17 @@ async function run() {
       await page.getByRole('heading', { name: 'Mission Control' }).waitFor();
       await page.getByRole('link', { name: 'Binance Agentic Wallet guide' }).waitFor();
       await page.getByRole('heading', { name: 'Proof Explorer' }).waitFor();
+      const artifactHash = id('MANDAVEX browser integrity fixture');
+      const artifactCompare = page.getByRole('button', { name: 'Compare file' });
+      const artifact = page.locator('#artifact-check-file');
+      await page.getByLabel('Expected Keccak-256').fill(artifactHash);
+      if (await artifactCompare.isEnabled()) throw new Error(`${viewport.name}: comparison enabled without a file`);
+      await artifact.setInputFiles({ name: 'evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('MANDAVEX browser integrity fixture') });
+      await artifactCompare.click();
+      await page.getByText(`File matches the supplied digest. ${artifactHash}`, { exact: true }).waitFor();
+      await artifact.setInputFiles({ name: 'evidence.txt', mimeType: 'text/plain', buffer: Buffer.from('Different file') });
+      await artifactCompare.click();
+      await page.getByText(`File differs from the supplied digest. ${id('Different file')}`, { exact: true }).waitFor();
       if (!(await page.getByRole('navigation', { name: 'Main navigation' }).isVisible())) throw new Error(`${viewport.name}: navigation unavailable`);
       if (await page.locator('[data-starter-task]').count() !== 5) throw new Error(`${viewport.name}: expected five public starter task templates`);
       await page.getByRole('button', { name: 'Prepare F50-01' }).click();
@@ -149,6 +161,7 @@ async function run() {
         runtime: mode,
         validExecutionAndReceipt: 'PASS',
         permissionBoundTaskAndReceipts: 'PASS',
+        localArtifactMatchAndMismatch: 'PASS',
         missionControlAndWalletGuide: 'PASS',
         starterTaskSelectionAndReleaseGate: 'PASS',
         localProofExplorerReceipts: proofCount,

@@ -1,11 +1,15 @@
 const { keccak256 } = require('ethers');
 const { AGENT_ID_BSC } = require('../packages/sdk/index.cjs');
 
-const PUBLIC_BSC_ENDPOINTS = [
+const INDEPENDENT_BSC_ENDPOINTS = Object.freeze([
   // Prefer this endpoint for fork execution: public BNB dataseeds serve the
   // current head but may not retain the historical trie needed by Hardhat.
   'https://bsc-rpc.publicnode.com',
   'https://bsc-dataseed-public.bnbchain.org',
+]);
+
+const PUBLIC_BSC_ENDPOINTS = [
+  ...INDEPENDENT_BSC_ENDPOINTS,
   'https://bsc-dataseed.bnbchain.org',
 ];
 
@@ -138,4 +142,4 @@ async function resolveBscRpc({ env = process.env, endpoints = PUBLIC_BSC_ENDPOIN
   };
 }
 
-module.exports = { PUBLIC_BSC_ENDPOINTS, resolveBscRpc, rpcUrlLabel };
+module.exports = { INDEPENDENT_BSC_ENDPOINTS, PUBLIC_BSC_ENDPOINTS, resolveBscRpc, rpcUrlLabel };

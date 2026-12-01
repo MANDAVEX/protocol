@@ -10,7 +10,7 @@ import {
   verifyTypedData,
 } from 'ethers';
 import sdk from '../../packages/sdk/index.cjs';
-import { fillEvidenceFields, proofUrl } from './proof-reader.js';
+import { fillEvidenceFields, hashArtifactFile, proofUrl } from './proof-reader.js';
 export { mountProofExplorer } from './proof-reader.js';
 
 const { AGENT_ID_BSC, ACTION_TASK_SUBMIT, ACTION_TASK_OWNER_ACCEPT, ACTION_TASK_REVIEW, encodeExecute, encodeRevoke, encodeTaskPayload, typedMandate, verifyTaskReceipt } = sdk;
@@ -98,11 +98,6 @@ async function createSignedTaskPackage({ signer, executor, taskId, artifactHash,
 
 function generateTaskId() {
   return keccak256(randomBytes(32));
-}
-
-async function hashArtifactFile(file) {
-  if (!file || typeof file.arrayBuffer !== 'function') throw new TypeError('Choose an artifact file to hash locally.');
-  return keccak256(new Uint8Array(await file.arrayBuffer()));
 }
 
 function validateSignedTaskPackage(taskPackage, config) {

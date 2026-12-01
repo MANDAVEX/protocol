@@ -171,8 +171,8 @@
         </div>
         <p>Verify a finalized task receipt from a reviewed Guard. A receipt records the actors, close mode, and exact artifact commitment.</p>
       </div>
-      <div class="first-grid">
-        <article class="card">
+      <div class="first-grid proof-layout">
+        <article id="task-receipt" class="card">
           <h3>Task receipt</h3>
           <form id="proof-form">
             <label class="fieldLabel" for="proof-transaction">BSC transaction hash</label>
@@ -187,6 +187,19 @@
               <a id="proof-explorer-link" class="textlink" hidden>Open BscScan receipt ↗</a>
             </div>
           </section>
+        </article>
+        <article id="artifact-check" class="card">
+          <h3>Artifact integrity</h3>
+          <p>Compare the exact file bytes with a Keccak-256 digest. The file stays on your device.</p>
+          <form id="artifact-check-form">
+            <label class="fieldLabel" for="artifact-check-hash">Expected Keccak-256</label>
+            <input class="field" id="artifact-check-hash" aria-describedby="artifact-check-anchor" spellcheck="false" autocomplete="off" maxlength="66" pattern="0x[0-9a-fA-F]{64}" placeholder="0x…" required>
+            <p class="form-note" id="artifact-check-anchor">Paste a digest or verify a receipt to load its commitment.</p>
+            <label class="fieldLabel" for="artifact-check-file">Artifact file</label>
+            <input class="field" id="artifact-check-file" type="file" required>
+            <button class="outline full" id="artifact-check-compare" type="submit" disabled>Compare file</button>
+          </form>
+          <p id="artifact-check-result" class="feedback artifact-result" role="status" hidden></p>
         </article>
         <article id="passport" class="card">
           <h3>Agent Passport</h3>

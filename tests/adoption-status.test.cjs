@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { buildAdoptionStatus } = require('../scripts/build-adoption-status.cjs');
 const { candidateBuild } = require('../scripts/guard-candidate.cjs');
 const { DEFAULT_START, DEFAULT_END } = require('../scripts/index-activity.cjs');
+const { reviewedDeploymentFixture } = require('./fixtures/reviewed-deployment.cjs');
 
 const build = candidateBuild();
 const guard = '0x1111111111111111111111111111111111111111';
@@ -10,18 +11,7 @@ const holder = '0x2222222222222222222222222222222222222222';
 const issuer = '0x3333333333333333333333333333333333333333';
 const hash = (byte) => `0x${byte.repeat(32)}`;
 const sourceCommit = 'a'.repeat(40);
-const deployedManifest = {
-  status: 'DEPLOYED',
-  deploymentBlock: 100,
-  deploymentBlockHash: hash('11'),
-  deploymentTransaction: hash('22'),
-  guardSourceCommit: sourceCommit,
-  guardSourceHash: build.sourceSha256,
-  runtimeCodeHash: build.runtimeCodeHash,
-  network: { chainId: 56, mandavexGuard: guard, agentIdRegistry: build.registry, agentIdRegistryCodeHash: build.registryCodeHash },
-  securityReview: { status: 'VERIFIED', sourceCommit, sourceSha256: build.sourceSha256, reviewer: 'Test fixture', reportReference: 'fixture', materialFindingsResolved: true },
-  bscScanVerification: { status: 'VERIFIED', address: guard, sourceSha256: build.sourceSha256, runtimeCodeHash: build.runtimeCodeHash },
-};
+const deployedManifest = reviewedDeploymentFixture({ build, guard, sourceCommit, blockNumber: 100, blockHash: hash('11'), transactionHash: hash('22') });
 const observedTask = {
   counted: true,
   verified: true,

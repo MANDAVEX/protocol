@@ -1,5 +1,10 @@
 # PROJECT_STATE
 
+## Final launch authorization · 2026-12-01
+
+- **IMPLEMENTED BUT UNVERIFIED on mainnet** · Crown requires the exact saved wallet request, independent human review, matching finalized creation evidence from two RPC operators, and the canonical BscScan source verification link before activation. Proof Explorer compares an artifact's exact local bytes to a supplied digest or a verified receipt commitment. [Activation procedure](docs/BSC_SCAN_VERIFICATION.md)
+- **BLOCKED** · MANDAVEX still has no attributable independent review for frozen RC2 and no founder-confirmed deployment transaction. The published Pages checkpoint is still `33a400b`. No production activation, holder receipt or verified adoption is recorded.
+
 ## Operation Mainnet · 2026-12-01
 
 - **VERIFIED** · PublicNode and BNB Chain RPCs agreed on chain 56, 0.00999 BNB, nonce 0 and no account code for the founder-designated deployer `0x6768dad9043a778E3a6fd3131bf52e37c1B02022`. With nonce 0, the expected CREATE address is `0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2`. The account-specific preview is unsigned. [Deployment wallet procedure](docs/DEPLOYMENT_WALLET_PROCEDURE.md)

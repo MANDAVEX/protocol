@@ -89,6 +89,59 @@ function fillEvidenceFields(container, fields) {
   }
 }
 
+async function hashArtifactFile(file) {
+  if (!file || typeof file.arrayBuffer !== 'function') throw new TypeError('Choose an artifact file to hash locally.');
+  return keccak256(new Uint8Array(await file.arrayBuffer()));
+}
+
+function mountArtifactCheck() {
+  const form = document.querySelector('#artifact-check-form');
+  const expected = document.querySelector('#artifact-check-hash');
+  const file = document.querySelector('#artifact-check-file');
+  const anchor = document.querySelector('#artifact-check-anchor');
+  const button = document.querySelector('#artifact-check-compare');
+  const result = document.querySelector('#artifact-check-result');
+  let revision = 0;
+
+  function resetResult() {
+    revision += 1;
+    result.textContent = '';
+    result.hidden = true;
+    button.disabled = !HASH.test(expected.value) || !file.files?.length;
+  }
+
+  expected.addEventListener('input', resetResult);
+  file.addEventListener('change', resetResult);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const current = ++revision;
+    const expectedHash = expected.value;
+    const source = expected.readOnly ? 'finalized receipt commitment' : 'supplied digest';
+    button.disabled = true;
+    result.hidden = false;
+    result.textContent = 'Reading the file locally…';
+    try {
+      const digest = await hashArtifactFile(file.files[0]);
+      if (current === revision) {
+        const matches = sameHash(digest, expectedHash);
+        result.textContent = `${matches ? 'File matches' : 'File differs from'} the ${source}. ${digest}`;
+      }
+    } catch {
+      if (current === revision) result.textContent = 'The file could not be read. Choose it again.';
+    } finally {
+      if (current === revision) button.disabled = false;
+    }
+  });
+
+  return (commitment) => {
+    expected.value = commitment || '';
+    expected.readOnly = Boolean(commitment);
+    anchor.textContent = commitment ? 'Commitment from the finalized task receipt.' : 'Paste a digest or verify a receipt to load its commitment.';
+    resetResult();
+  };
+}
+
 function mountProofExplorer(config) {
   const form = document.querySelector('#proof-form');
   const input = document.querySelector('#proof-transaction');
@@ -97,6 +150,7 @@ function mountProofExplorer(config) {
   const result = document.querySelector('#proof-result');
   const share = document.querySelector('#proof-share');
   const explorer = document.querySelector('#proof-explorer-link');
+  const setArtifactCommitment = mountArtifactCheck();
   const deployments = config?.proofDeployments;
   const deepLink = new URLSearchParams(location.search).get('proof');
   if (deepLink) input.value = deepLink.slice(0, 66);
@@ -104,17 +158,26 @@ function mountProofExplorer(config) {
     status.textContent = 'Proof verification opens after a reviewed Guard deployment is recorded.';
     return;
   }
-  status.textContent = 'Paste a transaction hash to check a reviewed Guard on BNB Smart Chain.';
+  const instruction = 'Paste a transaction hash to check a reviewed Guard on BNB Smart Chain.';
+  status.textContent = instruction;
   button.disabled = false;
+  input.addEventListener('input', () => {
+    if (result.hidden) return;
+    result.hidden = true;
+    setArtifactCommitment(null);
+    status.textContent = instruction;
+  });
 
   async function verify(hash) {
     if (button.disabled) return;
+    if (!result.hidden) setArtifactCommitment(null);
     result.hidden = true;
     if (!HASH.test(hash)) {
       status.textContent = 'Enter a valid BSC transaction hash.';
       return;
     }
     button.disabled = true;
+    input.readOnly = true;
     status.textContent = 'Checking the transaction, finalized block, and Guard runtime…';
     const providers = publicProviders();
     try {
@@ -139,12 +202,14 @@ function mountProofExplorer(config) {
       share.hidden = false;
       explorer.hidden = false;
       result.hidden = false;
+      setArtifactCommitment(task.artifactHash);
       status.textContent = 'Finalized task receipt verified by two BSC nodes.';
     } catch (error) {
       status.textContent = error.message;
     } finally {
       for (const provider of providers) provider.destroy();
       button.disabled = false;
+      input.readOnly = false;
     }
   }
 
@@ -155,4 +220,4 @@ function mountProofExplorer(config) {
   if (deepLink) verify(deepLink);
 }
 
-export { fillEvidenceFields, mountProofExplorer, proofUrl, verifyPublicTaskProof };
+export { fillEvidenceFields, hashArtifactFile, mountProofExplorer, proofUrl, verifyPublicTaskProof };

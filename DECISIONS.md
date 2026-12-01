@@ -100,3 +100,7 @@ ERC-8004 addresses discovery and reputation, ERC-8183 defines job escrow and eva
 ## 2026-12-01 — Bind adoption evidence to the reviewed deployment
 
 Wait for the configured confirmation depth before scanning the deployment block. Anchor a saved report to the exact reviewed Guard, registry, and deployment block hash. Reconcile candidate addresses against its in-range task receipt observations. An independent rerun can check the on-chain observations. The organizer determines formal qualification. Earlier scan files require regeneration to add the deployment block hash.
+
+## 2026-12-01 — Require receipt evidence for application activation
+
+Use the frozen Ignition controller and founder's wallet for contract creation. Use Crown to compare the mined transaction with the saved request and independent review record. Both PublicNode and BNB Chain must report finality and agree on the creation, canonical receipt, and runtime at its block. The application and Observatory require the corroborated record, the independent review, and exact BscScan source verification before they recognize a deployment.
