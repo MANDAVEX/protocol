@@ -2,10 +2,12 @@ const { before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
-const { JsonRpcProvider, ContractFactory, Signature, AbiCoder, concat, hexlify, keccak256, toBeHex, toUtf8Bytes } = require('ethers');
+const fs = require('node:fs');
+const { JsonRpcProvider, Contract, ContractFactory, Signature, AbiCoder, concat, hexlify, keccak256, toBeHex, toUtf8Bytes } = require('ethers');
 const { contract, mock } = require('../scripts/compile-contract.cjs');
-const { verifyReceipt, verifyTaskReceipt, verifyOnchainReceipt } = require('../packages/sdk/index.cjs');
+const { AGENT_ID_BSC, verifyReceipt, verifyTaskReceipt, verifyOnchainReceipt } = require('../packages/sdk/index.cjs');
 const { verifyInteraction } = require('../scripts/index-activity.cjs');
+const productionWorkflow = import('../apps/web/production-workflow.js');
 
 const port = 18545;
 const url = `http://127.0.0.1:${port}`;
@@ -41,7 +43,8 @@ const types = { Mandate: [
 const action = keccak256(toUtf8Bytes('MANDAVEX_DEMO_INCREMENT_V1'));
 const payload = toUtf8Bytes('add one to my test counter');
 const TASK_SUBMIT = keccak256(toUtf8Bytes('MANDAVEX_TASK_SUBMIT_V1'));
-const TASK_ACCEPT = keccak256(toUtf8Bytes('MANDAVEX_TASK_ACCEPT_V1'));
+const TASK_OWNER_ACCEPT = keccak256(toUtf8Bytes('MANDAVEX_TASK_OWNER_ACCEPT_V1'));
+const TASK_REVIEW = keccak256(toUtf8Bytes('MANDAVEX_TASK_REVIEW_V1'));
 let nonceSequence = 1n;
 
 async function expectCustomError(promise, signature) {
@@ -83,6 +86,20 @@ async function signedMandate({ issuer, executor, guard }, overrides = {}) {
   const network = await provider.getNetwork();
   const signature = await issuer.signTypedData({ name: 'MANDAVEX', version: '1', chainId: network.chainId, verifyingContract: await guard.getAddress() }, types, mandate);
   return { mandate, signature };
+}
+
+async function productionTestConfig({ guard, registry }) {
+  const runtimeCode = await provider.getCode(guard.target);
+  const registryCode = await provider.getCode(registry.target);
+  return {
+    enabled: true,
+    environment: 'isolated-test',
+    chainId: 31337,
+    guardAddress: guard.target,
+    registryAddress: registry.target,
+    runtimeCodeHash: keccak256(runtimeCode),
+    registryCodeHash: keccak256(registryCode),
+  };
 }
 
 test('valid EIP-712 mandate executes, consumes bounded use, emits proof, and revokes', async () => {
@@ -142,11 +159,14 @@ test('permission-bound task handoff stores submission and accepts the exact arti
   assert.ok(submittedReceipt.logs.some((log) => { try { return ctx.guard.interface.parseLog(log)?.name === 'TaskTransition'; } catch { return false; } }));
 
   const domain = { name: 'MANDAVEX', version: '1', chainId: 31337, verifyingContract: await ctx.guard.getAddress() };
-  const reviewMandate = { ...submit.mandate, executor: await ctx.outsider.getAddress(), action: TASK_ACCEPT,
+  const reviewMandate = { ...submit.mandate, executor: await ctx.outsider.getAddress(), action: TASK_REVIEW,
     payloadHash: keccak256(taskPayload), nonce: nonceSequence++ };
-  const selfReview = { ...reviewMandate, executor: submit.mandate.executor, nonce: nonceSequence++ };
-  const selfSignature = await ctx.issuer.signTypedData(domain, types, selfReview);
-  await expectCustomError(ctx.guard.connect(ctx.executor).execute.staticCall(selfReview, taskPayload, selfSignature), 'ScopeMismatch()');
+  const contributorReview = { ...reviewMandate, executor: submit.mandate.executor, nonce: nonceSequence++ };
+  const contributorSignature = await ctx.issuer.signTypedData(domain, types, contributorReview);
+  await expectCustomError(ctx.guard.connect(ctx.executor).execute.staticCall(contributorReview, taskPayload, contributorSignature), 'ScopeMismatch()');
+  const ownerAsReviewer = { ...reviewMandate, executor: submit.mandate.issuer, nonce: nonceSequence++ };
+  const ownerReviewSignature = await ctx.issuer.signTypedData(domain, types, ownerAsReviewer);
+  await expectCustomError(ctx.guard.connect(ctx.issuer).execute.staticCall(ownerAsReviewer, taskPayload, ownerReviewSignature), 'ScopeMismatch()');
   const alteredArtifact = abi.encode(['bytes32', 'bytes32'], [taskId, keccak256(toUtf8Bytes('different artifact'))]);
   const altered = { ...reviewMandate, nonce: nonceSequence++, payloadHash: keccak256(alteredArtifact) };
   const alteredSignature = await ctx.issuer.signTypedData(domain, types, altered);
@@ -164,13 +184,14 @@ test('permission-bound task handoff stores submission and accepts the exact arti
   const acceptedReceipt = await (await ctx.guard.connect(ctx.outsider).execute(reviewMandate, taskPayload, reviewSignature)).wait();
   const accepted = await ctx.guard.tasks(taskId);
   const acceptanceProof = verifyTaskReceipt(acceptedReceipt, {
-    taskId, artifactHash, status: 'Accepted', owner: reviewMandate.issuer,
+    taskId, artifactHash, status: 'Accepted', reviewMode: 'IndependentReview', owner: reviewMandate.issuer,
     contributor: submit.mandate.executor, reviewer: reviewMandate.executor,
   }, guardAddress);
   assert.equal(acceptanceProof.verified, true);
   assert.equal(acceptanceProof.task.status, 'Accepted');
   assert.equal(accepted.status, 2n);
   assert.equal(accepted.reviewer, reviewMandate.executor);
+  assert.equal(accepted.reviewMode, 2n);
   assert.equal(accepted.artifactHash, artifactHash);
   assert.ok(acceptedReceipt.logs.some((log) => { try { return ctx.guard.interface.parseLog(log)?.args.status === 2n; } catch { return false; } }));
   assert.equal((await ctx.guard.tasks(taskId)).artifactHash, artifactHash);
@@ -312,4 +333,90 @@ test('deployment rejects a registry address without contract code', async () => 
   const signer = await provider.getSigner(0);
   const factory = new ContractFactory(contract.abi, contract.evm.bytecode.object, signer);
   await expectCustomError(factory.deploy(await signer.getAddress()), 'InvalidIdentity()');
+});
+
+test('EIP-1193 JSON-RPC contract creation with omitted to deploys the exact init code locally', async () => {
+  const deployer = await provider.getSigner(0);
+  const fixtureRegistry = await new ContractFactory(mock.abi, mock.evm.bytecode.object, deployer).deploy();
+  await fixtureRegistry.waitForDeployment();
+  const fixtureRuntime = await provider.getCode(await fixtureRegistry.getAddress());
+  await provider.send('hardhat_setCode', [AGENT_ID_BSC, fixtureRuntime]);
+  const initCode = fs.readFileSync(path.resolve('releases/mandavex-guard-rc2/deployment-init-code.txt'), 'utf8').trim();
+  assert.match(initCode, /^0x[0-9a-f]+$/i);
+  const transactionHash = await provider.send('eth_sendTransaction', [{
+    from: await deployer.getAddress(),
+    value: '0x0',
+    gas: '0x200000',
+    data: initCode,
+  }]);
+  const receipt = await provider.getTransactionReceipt(transactionHash);
+  assert.equal(receipt.status, 1);
+  assert.equal(receipt.to, null);
+  assert.ok(receipt.contractAddress, 'contract-creation receipt must expose the deployed address');
+  assert.notEqual(await provider.getCode(receipt.contractAddress), '0x');
+  const deployed = new Contract(receipt.contractAddress, contract.abi, provider);
+  assert.equal((await deployed.agentId()).toLowerCase(), AGENT_ID_BSC.toLowerCase());
+});
+
+test('production interface fails closed while deployment config is disabled or incomplete', async () => {
+  const { requireWorkflowConfig } = await productionWorkflow;
+  assert.throws(() => requireWorkflowConfig({ enabled: false, chainId: 56 }), /disabled until a reviewed/);
+  assert.throws(() => requireWorkflowConfig({ enabled: true, chainId: 56, guardAddress: '0x0000000000000000000000000000000000000001', registryAddress: '0x0000000000000000000000000000000000000002', runtimeCodeHash: `0x${'00'.repeat(32)}` }), /disabled until a reviewed/);
+});
+
+test('isolated wallet interface submits and accepts the exact owner-bound artifact', async () => {
+  const { createSignedTaskPackage, executeSignedTaskPackage } = await productionWorkflow;
+  const ctx = await fixture();
+  const config = await productionTestConfig(ctx);
+  const now = Number((await provider.getBlock('latest')).timestamp);
+  const taskId = `0x${'11'.repeat(32)}`;
+  const artifactHash = `0x${'22'.repeat(32)}`;
+  const submission = await createSignedTaskPackage({
+    signer: ctx.issuer, executor: await ctx.executor.getAddress(), taskId, artifactHash,
+    action: 'submit', guardAddress: ctx.guard.target, chainId: 31337, now, nonce: 1n,
+  });
+  const submissionEvidence = await executeSignedTaskPackage({ taskPackage: submission, config, provider, signer: ctx.executor });
+  assert.equal(submissionEvidence.verified, true);
+  assert.equal(submissionEvidence.task.status, 'Submitted');
+  assert.equal(submissionEvidence.task.contributor, await ctx.executor.getAddress());
+
+  const acceptance = await createSignedTaskPackage({
+    signer: ctx.issuer, executor: await ctx.issuer.getAddress(), taskId, artifactHash,
+    action: 'owner-accept', guardAddress: ctx.guard.target, chainId: 31337, now, nonce: 2n,
+  });
+  const acceptanceEvidence = await executeSignedTaskPackage({ taskPackage: acceptance, config, provider, signer: ctx.issuer });
+  assert.equal(acceptanceEvidence.verified, true);
+  assert.equal(acceptanceEvidence.task.status, 'Accepted');
+  assert.equal(acceptanceEvidence.task.reviewMode, 'OwnerAcceptance');
+  assert.equal(acceptanceEvidence.task.reviewer, '0x0000000000000000000000000000000000000000');
+  assert.equal(acceptanceEvidence.task.acceptedBy, await ctx.issuer.getAddress());
+});
+
+test('isolated interface rejects executor substitution and altered task payload before sending', async () => {
+  const { createSignedTaskPackage, executeSignedTaskPackage, validateSignedTaskPackage } = await productionWorkflow;
+  const ctx = await fixture();
+  const config = await productionTestConfig(ctx);
+  const now = Number((await provider.getBlock('latest')).timestamp);
+  const taskPackage = await createSignedTaskPackage({
+    signer: ctx.issuer, executor: await ctx.executor.getAddress(), taskId: `0x${'33'.repeat(32)}`,
+    artifactHash: `0x${'44'.repeat(32)}`, action: 'submit', guardAddress: ctx.guard.target,
+    chainId: 31337, now, nonce: 3n,
+  });
+  await assert.rejects(executeSignedTaskPackage({ taskPackage, config, provider, signer: ctx.outsider }), /not the mandate’s named executor/);
+  const altered = { ...taskPackage, payload: `0x${'00'.repeat(64)}` };
+  assert.throws(() => validateSignedTaskPackage(altered, config), /Payload task ID or artifact hash differs/);
+});
+
+test('isolated interface rejects a Guard bytecode mismatch before the wallet send', async () => {
+  const { createSignedTaskPackage, executeSignedTaskPackage } = await productionWorkflow;
+  const ctx = await fixture();
+  const config = await productionTestConfig(ctx);
+  const now = Number((await provider.getBlock('latest')).timestamp);
+  const taskPackage = await createSignedTaskPackage({
+    signer: ctx.issuer, executor: await ctx.executor.getAddress(), taskId: `0x${'55'.repeat(32)}`,
+    artifactHash: `0x${'66'.repeat(32)}`, action: 'submit', guardAddress: ctx.guard.target,
+    chainId: 31337, now, nonce: 4n,
+  });
+  const wrongConfig = { ...config, runtimeCodeHash: `0x${'99'.repeat(32)}` };
+  await assert.rejects(executeSignedTaskPackage({ taskPackage, config: wrongConfig, provider, signer: ctx.executor }), /Live Guard bytecode does not match/);
 });

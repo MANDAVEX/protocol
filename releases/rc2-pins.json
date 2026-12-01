@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "fa3c7999140c7eac8e7f745ad9f46409952098d5fc6689ffa740fb01b986e98c",
+  "creationBytecodeSha256": "f0f4fdae8387ad13b146b71afb384a1edc7edcc96c7583b390524ac4a59cc799",
+  "deploymentInitCodeSha256": "002c944474d0120d78b00343c15081d3f8b01fdd2db08df18df840c19ef20fd8",
+  "chainId": 56,
+  "registry": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
+  "registryCodeHash": "0xc4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace",
+  "compiler": "0.8.39+commit.ce47f2c8.Emscripten.clang"
+}

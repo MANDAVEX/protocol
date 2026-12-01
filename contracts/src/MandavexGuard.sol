@@ -35,15 +35,24 @@ contract MandavexGuard {
     uint256 public demoCounter;
 
     bytes32 public constant TASK_SUBMIT_ACTION = keccak256("MANDAVEX_TASK_SUBMIT_V1");
-    bytes32 public constant TASK_ACCEPT_ACTION = keccak256("MANDAVEX_TASK_ACCEPT_V1");
+    bytes32 public constant TASK_OWNER_ACCEPT_ACTION = keccak256("MANDAVEX_TASK_OWNER_ACCEPT_V1");
+    bytes32 public constant TASK_REVIEW_ACTION = keccak256("MANDAVEX_TASK_REVIEW_V1");
     enum TaskStatus { None, Submitted, Accepted }
-    struct Task { address owner; address contributor; address reviewer; bytes32 artifactHash; TaskStatus status; }
+    enum ReviewMode { None, OwnerAcceptance, IndependentReview }
+    struct Task {
+        address owner;
+        address contributor;
+        address reviewer;
+        bytes32 artifactHash;
+        TaskStatus status;
+        ReviewMode reviewMode;
+    }
     mapping(bytes32 => Task) public tasks;
 
     event ActionAuthorized(bytes32 indexed mandateId, address indexed issuer, address indexed executor,
         bytes32 action, bytes32 payloadHash, uint32 useNumber, uint256 counterAfter);
     event MandateRevoked(bytes32 indexed mandateId, address indexed issuer);
-    event TaskTransition(bytes32 indexed taskId, TaskStatus status, address indexed owner,
+    event TaskTransition(bytes32 indexed taskId, TaskStatus status, ReviewMode reviewMode, address indexed owner,
         address contributor, address reviewer, bytes32 artifactHash, bytes32 indexed mandateId);
 
     error InvalidIdentity();
@@ -83,7 +92,8 @@ contract MandavexGuard {
         uint256 updated = ++demoCounter;
         emit ActionAuthorized(id, m.issuer, m.executor, m.action, m.payloadHash, nextUse, updated);
         if (m.action == TASK_SUBMIT_ACTION) _submitTask(m, payload, id);
-        else if (m.action == TASK_ACCEPT_ACTION) _acceptTask(m, payload, id);
+        else if (m.action == TASK_OWNER_ACCEPT_ACTION) _ownerAcceptTask(m, payload, id);
+        else if (m.action == TASK_REVIEW_ACTION) _reviewTask(m, payload, id);
     }
 
     function _validateMandate(Mandate calldata m, bytes calldata payload, bytes calldata signature) private view returns (bytes32 id) {
@@ -116,26 +126,41 @@ contract MandavexGuard {
     }
 
     function _supportedAction(bytes32 action) private pure returns (bool) {
-        return action == keccak256("MANDAVEX_DEMO_INCREMENT_V1") || action == TASK_SUBMIT_ACTION || action == TASK_ACCEPT_ACTION;
+        return action == keccak256("MANDAVEX_DEMO_INCREMENT_V1") || action == TASK_SUBMIT_ACTION ||
+            action == TASK_OWNER_ACCEPT_ACTION || action == TASK_REVIEW_ACTION;
     }
 
     function _submitTask(Mandate calldata m, bytes calldata payload, bytes32 id) private {
         if (payload.length != 64) revert ScopeMismatch();
         (bytes32 taskId, bytes32 artifactHash) = abi.decode(payload, (bytes32, bytes32));
         if (taskId == bytes32(0) || artifactHash == bytes32(0) || m.issuer == m.executor || tasks[taskId].status != TaskStatus.None) revert ScopeMismatch();
-        tasks[taskId] = Task(m.issuer, m.executor, address(0), artifactHash, TaskStatus.Submitted);
-        emit TaskTransition(taskId, TaskStatus.Submitted, m.issuer, m.executor, address(0), artifactHash, id);
+        tasks[taskId] = Task(m.issuer, m.executor, address(0), artifactHash, TaskStatus.Submitted, ReviewMode.None);
+        emit TaskTransition(taskId, TaskStatus.Submitted, ReviewMode.None, m.issuer, m.executor, address(0), artifactHash, id);
     }
 
-    function _acceptTask(Mandate calldata m, bytes calldata payload, bytes32 id) private {
+    function _ownerAcceptTask(Mandate calldata m, bytes calldata payload, bytes32 id) private {
         if (payload.length != 64) revert ScopeMismatch();
         (bytes32 taskId, bytes32 artifactHash) = abi.decode(payload, (bytes32, bytes32));
         Task storage task = tasks[taskId];
         if (taskId == bytes32(0) || artifactHash == bytes32(0) || task.status != TaskStatus.Submitted ||
-            task.owner != m.issuer || task.contributor == m.executor || task.artifactHash != artifactHash) revert ScopeMismatch();
+            task.owner != m.issuer || task.owner != m.executor || task.artifactHash != artifactHash) revert ScopeMismatch();
+        task.reviewer = address(0);
+        task.status = TaskStatus.Accepted;
+        task.reviewMode = ReviewMode.OwnerAcceptance;
+        emit TaskTransition(taskId, TaskStatus.Accepted, ReviewMode.OwnerAcceptance, task.owner, task.contributor, address(0), artifactHash, id);
+    }
+
+    function _reviewTask(Mandate calldata m, bytes calldata payload, bytes32 id) private {
+        if (payload.length != 64) revert ScopeMismatch();
+        (bytes32 taskId, bytes32 artifactHash) = abi.decode(payload, (bytes32, bytes32));
+        Task storage task = tasks[taskId];
+        if (taskId == bytes32(0) || artifactHash == bytes32(0) || task.status != TaskStatus.Submitted ||
+            task.owner != m.issuer || m.executor == task.owner || m.executor == task.contributor ||
+            task.artifactHash != artifactHash) revert ScopeMismatch();
         task.reviewer = m.executor;
         task.status = TaskStatus.Accepted;
-        emit TaskTransition(taskId, TaskStatus.Accepted, task.owner, task.contributor, m.executor, artifactHash, id);
+        task.reviewMode = ReviewMode.IndependentReview;
+        emit TaskTransition(taskId, TaskStatus.Accepted, ReviewMode.IndependentReview, task.owner, task.contributor, m.executor, artifactHash, id);
     }
 
     function _hasAgentId(address account) private view returns (bool) {

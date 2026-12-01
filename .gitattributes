@@ -1,0 +1,2 @@
+/contracts/**/*.sol text eol=lf
+/releases/rc2-pins.json text eol=lf

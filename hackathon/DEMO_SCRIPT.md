@@ -1,43 +1,32 @@
-# Competition demonstration script (3–4 minutes)
+# MANDAVEX judge route — 90 seconds
 
-**Evidence status: IMPLEMENTED BUT UNVERIFIED.** This is a run-of-show for a recorded demo; no recording is included. All interactive transactions shown in the Arena are local fixture transactions and must be introduced as such.
+**Evidence status: VERIFIED for the local browser smoke.** The route at `/?judge=1` runs the compiled Guard in an isolated browser EVM with mock Agent ID fixtures and ephemeral keys. It makes no public RPC call and sends no public transaction. The public preview is stale until a reviewed deployment and founder-approved publication; do not present it as production.
 
-## Before recording
+## Setup
 
-1. Run `npm ci`, `npm run build:web`, then `npm run test:browser`.
-2. Open the public preview and verify its build metadata. For interactive local scenarios, run `npm run arena:local` and open `http://127.0.0.1:4173`.
-3. Record on screen that the environment says `browser-side EVM · ephemeral keys · no RPC` or `local Hardhat EVM · controlled test accounts`.
-4. Do not connect a personal wallet or use a real Agent ID account in a simulated flow. Do not imply fork impersonation is real holder activity.
+Use the local site from `npm run dev` and open `http://127.0.0.1:4173/?judge=1`. Keep the `ISOLATED DEMO` disclosure visible. The screenshots in `evidence/screenshots/judge-route-1440.png` and `local-demo-390.png` are visual evidence of this local, synthetic product state. Do not connect a personal wallet or show credentials.
 
-## Narration
+## Timed route
 
-### 0:00–0:35 — Problem
+| Time | Screen and action | Evidence to point out |
+|---|---|---|
+| 0:00–0:12 | Open the judge route. | “This uses local fixtures only. The Guard is not deployed and verified users are zero.” |
+| 0:12–0:29 | Press **Run authorized action**. | Expand the local receipt: `ActionAuthorized`, the EIP-712 signer, chain/Guard scope, state change, and transaction hash are produced by the in-memory EVM. |
+| 0:29–0:42 | Press **Try unauthorized scope** or **Try ineligible executor**. | Show the rejection and unchanged protected state. Explain the mandate binds one operation and exact payload; the Guard rechecks Agent ID at execution. |
+| 0:42–1:05 | Open **Full product**, select **Permission-bound task handoff**, and run it. | Show task submission, a separate owner acceptance (`OwnerAcceptance`), an independent third-party review (`IndependentReview`), and rejected self-review or changed-artifact attempts. The two close modes are not interchangeable. |
+| 1:05–1:18 | Scroll to **Proofs / Passport** and the task cards. | The proof explorer distinguishes local receipts from public-chain evidence; a task card prepares a fresh task ID but leaves its description off chain. A commitment proves byte integrity only, not task quality. |
+| 1:18–1:30 | Show Adoption and production status. | The adoption snapshot has no qualifying transactions; production signing stays disabled pending a reviewed deployment. End with the exact gates: independent human security review, founder-controlled mainnet deployment/verification, then a real Agent ID-holder interaction. |
 
-“An agent's identity does not tell a service which action it is allowed to take. MANDAVEX tests a smaller rule: a holder signs one executor, one operation, one exact payload and a short expiry. The contract rechecks both Agent IDs at execution.”
+## Required language
 
-### 0:35–1:10 — Architecture and limits
+- Call local identities, receipts, task submissions, and results **demo fixtures** or **local simulation**.
+- Say that owner acceptance is non-independent. Only the distinct third-party path is an independent review.
+- Do not claim user adoption, a deployed Guard, a successful Binance Agentic Wallet signature, audit completion, or official competition qualification.
+- Never suggest that MANDAVEX authorizes arbitrary agent activity. It constrains only supported Guard operations.
 
-Show the protocol overview and architecture diagram. Explain that the contract has no admin role, upgrade path, token transfer, arbitrary external call or custody. State plainly that the Guard is not deployed or independently audited; the current live site is a preview.
+## Evidence references
 
-### 1:10–2:30 — Demonstration
-
-In the isolated Arena, run **Valid signed action** and show the local `ActionAuthorized` event and counter transition. Then run **Payload tampering** to show the changed payload is rejected without state change. Run **Permission-bound task handoff**: the contributor submits a task hash, a distinct reviewer accepts the exact hash, and self-review or artifact substitution is rejected. Point out the local chain ID, ephemeral keys, mock identity and local-only receipts.
-
-### 2:30–3:05 — Passport and receipts
-
-Show the Passport's public Agent ID lookup and explain it reports the registry response at lookup time, not a safety score. Open the receipt explorer and point out that Arena hashes stay in local browser storage and are not public-chain transactions.
-
-### 3:05–3:30 — Adoption evidence
-
-Show the Adoption panel's `BLOCKED · NOT RUN` state with unknown counts. Explain that candidates require a real deployed Guard receipt and block-pinned identity reads; the organizer determines official competition eligibility. Do not replace unknowns with demo totals.
-
-### 3:30–4:00 — Next proof gates
-
-Close with the exact missing gates: independent security review, human-controlled BNB deployment and wallet confirmation, real user activity by Agent ID holders, and at least 30 distinct qualifying addresses during the official window. No production execution or qualifying interaction is claimed today.
-
-## On-screen claims checklist
-
-- Label every Arena outcome “local demo” or “fixture”; never call it mainnet activity.
-- Distinguish candidate addresses from organizer-qualified addresses.
-- Do not claim deployed-contract status, successful real-holder signature, security audit or user count.
-- Make sure no seed phrase, private key, QR pairing code or personally identifiable registration data appears in the recording.
+- UI/browser checks: `evidence/ascension-regression-2026-12-01.json` and the current browser smoke output.
+- Current visuals: `evidence/screenshots/judge-route-1440.png`, `evidence/screenshots/local-demo-1440.png`, `evidence/screenshots/local-demo-390.png`.
+- Current contract source and release candidate: `contracts/src/MandavexGuard.sol` and `releases/mandavex-guard-rc2/release.json`.
+- Public adoption criterion and safety limits: [official Agent ID hackathon rules](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf).

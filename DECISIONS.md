@@ -76,3 +76,9 @@ The user approved publishing the static preview and its Pages workflow permissio
 
 - Pin Playwright as a development dependency and add `npm run test:browser` for local desktop/mobile layout, browser EVM actions, task acceptance and receipt explorer assertions. Add `npm run test:browser:public` for the same read-only smoke against published Pages. Both create only local fixture evidence and send no BNB RPC transaction.
 - Mobile smoke revealed the hero footer overlapping actions. At the mobile breakpoint the footer now flows after the buttons, and the Playwright test guards both overlap and horizontal overflow.
+# Operation Ignition decisions
+
+- Freeze the RC2 Guard Solidity bytes and compiler settings. Keep the two terminal task paths separate in the ABI and receipts. Independent review establishes distinct addresses, so the first collaboration also confirms the reviewers are independent off chain.
+- Match one source/creation/init-code pin across the build, deployment tooling and manifest. Record `DEPLOYED` for the deployment lifecycle and record source verification and independent human review separately. Keep the website activation flag false until both records and the observed runtime match.
+- Keep the founder's contract creation on a loopback wallet page, using a fixed zero-value direct creation request and native approval. The documented Binance Agentic Wallet external-call interface is used for calls to an existing Guard.
+- Prepare the public GitHub release content locally. Pages publication uses manual dispatch from the specifically approved main commit.

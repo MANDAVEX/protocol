@@ -1,14 +1,19 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const screenshotDir = path.join(root, 'evidence/screenshots');
+const evidenceDir = path.join(root, 'out/ignition/browser');
+const screenshotDir = path.join(evidenceDir, 'screenshots');
 const publicMode = process.argv.includes('--public');
-const previewUrl = publicMode ? 'https://mandavex.github.io/protocol/' : 'http://127.0.0.1:4173/';
+const engineName = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : 'chromium';
+const browserType = { chromium, firefox, webkit }[engineName];
+if (!browserType) throw new Error(`Unsupported browser engine: ${engineName}`);
+const port = Number(process.env.MANDAVEX_BROWSER_TEST_PORT ?? 4175);
+const previewUrl = publicMode ? 'https://mandavex.github.io/protocol/' : `http://127.0.0.1:${port}/`;
 const server = publicMode ? null : spawn(process.execPath, [path.join(root, 'scripts/dev-server.cjs')], {
-  cwd: root, stdio: 'ignore', windowsHide: true,
+  cwd: root, stdio: 'ignore', windowsHide: true, env: { ...process.env, MANDAVEX_PREVIEW_PORT: String(port) },
 });
 
 async function waitForServer() {
@@ -16,7 +21,7 @@ async function waitForServer() {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (server.exitCode !== null) throw new Error(`Preview server exited with ${server.exitCode}`);
     try {
-      const response = await fetch('http://127.0.0.1:4173/');
+      const response = await fetch(previewUrl);
       if (response.ok) return;
     } catch { /* wait for the loopback server */ }
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -27,13 +32,28 @@ async function waitForServer() {
 async function run() {
   await waitForServer();
   fs.mkdirSync(screenshotDir, { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const configResponse = await fetch(new URL('production-config.json', previewUrl));
+  if (!configResponse.ok) throw new Error('Production configuration unavailable for this build.');
+  const { enabled } = await configResponse.json();
+  if (typeof enabled !== 'boolean') throw new Error('Production configuration has no activation flag.');
+  const browser = await browserType.launch({ headless: true });
   const results = [];
   try {
-    for (const viewport of [
-      { name: 'desktop', width: 1440, height: 900 },
-      { name: 'mobile', width: 390, height: 844 },
-    ]) {
+    const viewports = engineName === 'chromium' ? [
+      { name: '320', width: 320, height: 780 },
+      { name: '375', width: 375, height: 812 },
+      { name: '390', width: 390, height: 844 },
+      { name: '768', width: 768, height: 1024 },
+      { name: '1024', width: 1024, height: 900 },
+      { name: '1440', width: 1440, height: 900 },
+      { name: '1920', width: 1920, height: 1080 },
+    ] : [
+      { name: '320', width: 320, height: 780 },
+      { name: '390', width: 390, height: 844 },
+      { name: '768', width: 768, height: 1024 },
+      { name: '1440', width: 1440, height: 900 },
+    ];
+    for (const viewport of viewports) {
       const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
       const pageErrors = [];
       page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -41,11 +61,50 @@ async function run() {
       await page.getByRole('button', { name: 'Valid signed action' }).waitFor({ timeout: 30000 });
       const mode = await page.locator('#arena-mode').innerText();
       if (!mode.includes('browser-side EVM')) throw new Error(`${viewport.name}: ${mode}`);
+      await page.getByRole('heading', { name: 'Mission Control' }).waitFor();
+      await page.getByRole('link', { name: 'Binance Agentic Wallet guide' }).waitFor();
+      if (await page.locator('[data-starter-task]').count() !== 5) throw new Error(`${viewport.name}: expected five public starter task templates`);
+      await page.getByRole('button', { name: 'Prepare F50-01' }).click();
+      const preparedStarter = await page.evaluate(() => ({
+        action: document.querySelector('#production-action')?.value,
+        taskId: document.querySelector('#production-task-id')?.value,
+        executor: document.querySelector('#production-executor')?.value,
+        status: document.querySelector('#starter-task-status')?.textContent,
+      }));
+      if (preparedStarter.action !== 'submit' || !/^0x[0-9a-f]{64}$/i.test(preparedStarter.taskId) || preparedStarter.executor !== '' || !preparedStarter.status.includes('F50-01 selected')) {
+        throw new Error(`${viewport.name}: starter task selection did not prepare a scoped submission ${JSON.stringify(preparedStarter)}`);
+      }
+      await page.waitForFunction((expected) => document.querySelector('#production-status')?.textContent.startsWith(expected), enabled ? 'READY' : 'BLOCKED', { timeout: 10000 });
+      if ((await page.locator('#production-prepare').isEnabled()) !== enabled || (await page.locator('#production-execute').isEnabled()) !== enabled) {
+        throw new Error(`${viewport.name}: production controls do not match the release configuration`);
+      }
+
+      const accessibility = await page.evaluate(() => {
+        const unnamed = [...document.querySelectorAll('button, a, input, select, textarea')]
+          .filter((element) => !element.disabled && !(element.getAttribute('aria-label') || element.getAttribute('aria-labelledby') || element.labels?.length || element.innerText?.trim() || element.getAttribute('title')))
+          .map((element) => `${element.tagName.toLowerCase()}#${element.id}`);
+        const imagesWithoutAlt = [...document.images].filter((image) => !image.hasAttribute('alt')).map((image) => image.src);
+        return { language: document.documentElement.lang, unnamed, imagesWithoutAlt };
+      });
+      if (!accessibility.language) throw new Error(`${viewport.name}: document language missing`);
+      if (accessibility.unnamed.length) throw new Error(`${viewport.name}: controls have no accessible name ${JSON.stringify(accessibility.unnamed)}`);
+      if (accessibility.imagesWithoutAlt.length) throw new Error(`${viewport.name}: images lack alt attributes ${JSON.stringify(accessibility.imagesWithoutAlt)}`);
+      await page.keyboard.press('Tab');
+      const focus = await page.evaluate(() => {
+        const active = document.activeElement;
+        const style = getComputedStyle(active);
+        return { tag: active.tagName, visible: active.matches(':focus-visible'), outlineWidth: style.outlineWidth, outlineStyle: style.outlineStyle };
+      });
+      if (!focus.visible || focus.outlineStyle === 'none' || parseFloat(focus.outlineWidth) < 1) throw new Error(`${viewport.name}: keyboard focus indicator missing ${JSON.stringify(focus)}`);
 
       const bounds = await page.evaluate(() => {
         const actions = document.querySelector('.hero .actions').getBoundingClientRect();
         const foot = document.querySelector('.heroFoot').getBoundingClientRect();
-        return { width: document.documentElement.scrollWidth, viewport: innerWidth, actionsBottom: actions.bottom, footTop: foot.top };
+        const overflowers = [...document.querySelectorAll('body *')].map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { element: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}${element.className && typeof element.className === 'string' ? `.${element.className.trim().replace(/\s+/g, '.')}` : ''}`, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) };
+        }).filter((item) => item.left < -1 || item.right > innerWidth + 1).slice(0, 12);
+        return { width: document.documentElement.scrollWidth, viewport: innerWidth, actionsBottom: actions.bottom, footTop: foot.top, overflowers };
       });
       if (bounds.width > bounds.viewport + 1) throw new Error(`${viewport.name}: horizontal overflow ${JSON.stringify(bounds)}`);
       if (bounds.footTop < bounds.actionsBottom - 1) throw new Error(`${viewport.name}: hero footer overlaps actions ${JSON.stringify(bounds)}`);
@@ -61,7 +120,9 @@ async function run() {
         return text.includes('"result": "PASS"') && text.includes('Accepted');
       }, null, { timeout: 30000 });
       const collaboration = await page.locator('#arena-result').innerText();
-      if (!collaboration.includes('TaskTransition')) throw new Error(`${viewport.name}: task transition evidence missing`);
+      if (!['TaskTransition', 'OwnerAcceptance', 'IndependentReview'].every((value) => collaboration.includes(value))) {
+        throw new Error(`${viewport.name}: task transition or close-mode evidence missing`);
+      }
 
       const proof = await page.locator('#passport-evidence').innerText();
       const proofCount = await page.locator('#proof-explorer details').count();
@@ -69,27 +130,59 @@ async function run() {
       if (pageErrors.length) throw new Error(`${viewport.name}: page errors ${pageErrors.join('; ')}`);
 
       results.push({
-        viewport: viewport.name,
+        engine: engineName,
+        viewport: `${viewport.width}x${viewport.height}`,
         size: `${viewport.width}x${viewport.height}`,
         horizontalOverflow: false,
         heroOverlap: false,
         runtime: mode,
         validExecutionAndReceipt: 'PASS',
         permissionBoundTaskAndReceipts: 'PASS',
+        missionControlAndWalletGuide: 'PASS',
+        starterTaskSelectionAndReleaseGate: 'PASS',
         localProofExplorerReceipts: proofCount,
+        accessibleNamesAndKeyboardFocus: 'PASS',
         pageErrors,
       });
       await page.evaluate(() => window.scrollTo(0, 0));
-      const screenshot = path.join(screenshotDir, `${publicMode ? 'public-release' : 'local-demo'}-${viewport.name}.png`);
+      const engineSuffix = engineName === 'chromium' ? '' : `-${engineName}`;
+      const screenshot = path.join(screenshotDir, `${publicMode ? 'public-release' : 'local-demo'}${engineSuffix}-${viewport.name}.png`);
       await page.screenshot({ path: screenshot, fullPage: true });
       results.at(-1).screenshot = path.relative(root, screenshot).replaceAll(path.sep, '/');
       await page.close();
+    }
+    if (!publicMode && engineName === 'chromium') {
+      const judge = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      const errors = [];
+      judge.on('pageerror', (error) => errors.push(error.message));
+      await judge.goto(new URL('?judge=1', previewUrl).href, { waitUntil: 'domcontentloaded' });
+      await judge.getByRole('button', { name: 'Valid signed action' }).waitFor({ timeout: 30000 });
+      if (!(await judge.locator('#judge-route').isVisible())) throw new Error('Judge route did not render');
+      await judge.getByRole('button', { name: 'Run authorized action' }).click();
+      await judge.waitForFunction(() => document.querySelector('#judge-evidence')?.textContent.includes('ActionAuthorized'), null, { timeout: 30000 });
+      if (!(await judge.locator('.judgeDisclosure').innerText()).includes('Browser-isolated EVM')) throw new Error('Judge route lacks disclosure.');
+      if (errors.length) throw new Error(`Judge route page errors: ${errors.join('; ')}`);
+      const screenshot = path.join(screenshotDir, 'judge-route-1440.png');
+      await judge.screenshot({ path: screenshot, fullPage: true });
+      results.push({ engine: engineName, route: '/?judge=1', judgeExplanation: 'PASS', liveIsolatedEvmAction: 'PASS', productionDisclosure: 'PASS', pageErrors: errors, screenshot: path.relative(root, screenshot).replaceAll(path.sep, '/') });
+      await judge.close();
     }
   } finally {
     await browser.close();
     server?.kill();
   }
-  process.stdout.write(`${JSON.stringify({ status: 'VERIFIED', evidenceStatus: 'LOCAL BROWSER SMOKE · DEMO FIXTURES ONLY', results }, null, 2)}\n`);
+  const evidence = {
+    status: 'VERIFIED',
+    observedAtUtc: new Date().toISOString(),
+    engine: engineName,
+    evidenceStatus: 'BROWSER SMOKE · ARENA TRANSACTIONS ARE LOCAL FIXTURES',
+    baseUrl: previewUrl,
+    productionTransactionsSent: false,
+    results,
+  };
+  const evidencePath = path.join(evidenceDir, `browser-smoke-${publicMode ? 'public-' : ''}${engineName}.json`);
+  fs.writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ ...evidence, evidenceFile: path.relative(root, evidencePath).replaceAll(path.sep, '/') }, null, 2)}\n`);
 }
 
 run().catch((error) => {

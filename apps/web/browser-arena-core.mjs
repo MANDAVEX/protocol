@@ -8,7 +8,8 @@ import { AbiCoder, ContractFactory, Interface, Wallet, getBytes, hexlify, keccak
 const CHAIN_ID = 31337;
 const ACTION = keccak256(toUtf8Bytes('MANDAVEX_DEMO_INCREMENT_V1'));
 const TASK_SUBMIT = keccak256(toUtf8Bytes('MANDAVEX_TASK_SUBMIT_V1'));
-const TASK_ACCEPT = keccak256(toUtf8Bytes('MANDAVEX_TASK_ACCEPT_V1'));
+const TASK_OWNER_ACCEPT = keccak256(toUtf8Bytes('MANDAVEX_TASK_OWNER_ACCEPT_V1'));
+const TASK_REVIEW = keccak256(toUtf8Bytes('MANDAVEX_TASK_REVIEW_V1'));
 const PAYLOAD = toUtf8Bytes('add one to my test counter');
 const DOMAIN = (verifyingContract) => ({ name: 'MANDAVEX', version: '1', chainId: CHAIN_ID, verifyingContract });
 const TYPES = { Mandate: [
@@ -93,27 +94,41 @@ export async function createBrowserArena(artifacts) {
       const submitted = await signMandate(guardAddress, { action: TASK_SUBMIT, payloadHash: keccak256(taskPayload) }, taskPayload);
       const submitTx = await send(executor, guardAddress, guardInterface.encodeFunctionData('execute', [submitted.mandate, taskPayload, submitted.signature]));
       if (submitTx.result.receipt.status !== 1) throw new Error(`Task submission rejected: ${reason(submitTx.result)}`);
-      const selfReview = await signMandate(guardAddress, { action: TASK_ACCEPT, payloadHash: keccak256(taskPayload) }, taskPayload);
+      const selfReview = await signMandate(guardAddress, { action: TASK_REVIEW, payloadHash: keccak256(taskPayload) }, taskPayload);
       const selfReviewTx = await send(executor, guardAddress, guardInterface.encodeFunctionData('execute', [selfReview.mandate, taskPayload, selfReview.signature]));
+      const ownerReview = await signMandate(guardAddress, { executor: issuer.address, action: TASK_REVIEW, payloadHash: keccak256(taskPayload), nonce: BigInt(blockNumber + 1500n) }, taskPayload);
+      const ownerReviewTx = await send(issuer, guardAddress, guardInterface.encodeFunctionData('execute', [ownerReview.mandate, taskPayload, ownerReview.signature]));
       const alternatePayload = AbiCoder.defaultAbiCoder().encode(['bytes32', 'bytes32'], [taskId, keccak256(toUtf8Bytes('MANDAVEX_ALTERNATE_ARTIFACT_V1'))]);
-      const alteredReview = await signMandate(guardAddress, { executor: outsider.address, action: TASK_ACCEPT, payloadHash: keccak256(alternatePayload) }, alternatePayload);
+      const alteredReview = await signMandate(guardAddress, { executor: outsider.address, action: TASK_REVIEW, payloadHash: keccak256(alternatePayload) }, alternatePayload);
       const alteredReviewTx = await send(outsider, guardAddress, guardInterface.encodeFunctionData('execute', [alteredReview.mandate, alternatePayload, alteredReview.signature]));
-      const accepted = await signMandate(guardAddress, { executor: outsider.address, action: TASK_ACCEPT, payloadHash: keccak256(taskPayload), nonce: BigInt(blockNumber + 2000n) }, taskPayload);
+      const accepted = await signMandate(guardAddress, { executor: outsider.address, action: TASK_REVIEW, payloadHash: keccak256(taskPayload), nonce: BigInt(blockNumber + 2000n) }, taskPayload);
       const acceptTx = await send(outsider, guardAddress, guardInterface.encodeFunctionData('execute', [accepted.mandate, taskPayload, accepted.signature]));
       if (acceptTx.result.receipt.status !== 1) throw new Error(`Task review rejected: ${reason(acceptTx.result)}`);
       const stateCall = await vm.evm.runCall({ to: createAddressFromString(guardAddress), caller: createZeroAddress(), data: getBytes(guardInterface.encodeFunctionData('tasks', [taskId])), gasLimit: 1_000_000n, block: newBlock() });
       const taskState = guardInterface.decodeFunctionResult('tasks', stateCall.execResult.returnValue);
+      const ownerTaskId = keccak256(toUtf8Bytes('MANDAVEX_SAMPLE_TASK_OWNER_ACCEPTANCE_V1'));
+      const ownerArtifactHash = keccak256(toUtf8Bytes('MANDAVEX_SAMPLE_OWNER_ACCEPTED_ARTIFACT_V1'));
+      const ownerPayload = AbiCoder.defaultAbiCoder().encode(['bytes32', 'bytes32'], [ownerTaskId, ownerArtifactHash]);
+      const ownerSubmission = await signMandate(guardAddress, { action: TASK_SUBMIT, payloadHash: keccak256(ownerPayload), nonce: BigInt(blockNumber + 3000n) }, ownerPayload);
+      const ownerSubmitTx = await send(executor, guardAddress, guardInterface.encodeFunctionData('execute', [ownerSubmission.mandate, ownerPayload, ownerSubmission.signature]));
+      const ownerAccepted = await signMandate(guardAddress, { executor: issuer.address, action: TASK_OWNER_ACCEPT, payloadHash: keccak256(ownerPayload), nonce: BigInt(blockNumber + 4000n) }, ownerPayload);
+      const ownerAcceptTx = await send(issuer, guardAddress, guardInterface.encodeFunctionData('execute', [ownerAccepted.mandate, ownerPayload, ownerAccepted.signature]));
+      const ownerStateCall = await vm.evm.runCall({ to: createAddressFromString(guardAddress), caller: createZeroAddress(), data: getBytes(guardInterface.encodeFunctionData('tasks', [ownerTaskId])), gasLimit: 1_000_000n, block: newBlock() });
+      const ownerTaskState = guardInterface.decodeFunctionResult('tasks', ownerStateCall.execResult.returnValue);
       return {
         scenario: name, environment: 'BROWSER ISOLATED EVM · CHAIN 31337 · EPHEMERAL DEMO KEYS · MOCK AGENT ID',
-        result: Number(taskState.status) === 2 && reason(selfReviewTx.result) === 'ScopeMismatch' && reason(alteredReviewTx.result) === 'ScopeMismatch' ? 'PASS' : 'FAIL',
-        workflow: 'An owner authorizes a contributor to submit an artifact hash. A distinct reviewer receives a separate mandate to accept that exact artifact.',
-        task: { taskId, artifactHash, status: ['None', 'Submitted', 'Accepted'][Number(taskState.status)], owner: taskState.owner, contributor: taskState.contributor, reviewer: taskState.reviewer },
-        mandates: [submitted.mandate, accepted.mandate],
+        result: Number(taskState.status) === 2 && Number(taskState.reviewMode) === 2 && Number(ownerTaskState.status) === 2 && Number(ownerTaskState.reviewMode) === 1 &&
+          reason(selfReviewTx.result) === 'ScopeMismatch' && reason(ownerReviewTx.result) === 'ScopeMismatch' && reason(alteredReviewTx.result) === 'ScopeMismatch' ? 'PASS' : 'FAIL',
+        workflow: 'An owner authorizes a contributor submission, then either accepts it as owner or authorizes an independent third party to review the exact artifact hash.',
+        task: { taskId, artifactHash, status: ['None', 'Submitted', 'Accepted'][Number(taskState.status)], reviewMode: ['None', 'OwnerAcceptance', 'IndependentReview'][Number(taskState.reviewMode)], owner: taskState.owner, contributor: taskState.contributor, reviewer: taskState.reviewer },
+        ownerAcceptance: { taskId: ownerTaskId, artifactHash: ownerArtifactHash, status: ['None', 'Submitted', 'Accepted'][Number(ownerTaskState.status)], reviewMode: ['None', 'OwnerAcceptance', 'IndependentReview'][Number(ownerTaskState.reviewMode)], owner: ownerTaskState.owner, contributor: ownerTaskState.contributor, reviewer: ownerTaskState.reviewer },
+        mandates: [submitted.mandate, accepted.mandate, ownerSubmission.mandate, ownerAccepted.mandate],
         rejectedAttempts: [
-          { reason: reason(selfReviewTx.result), invariant: 'contributor cannot review their own submission' },
+          { reason: reason(selfReviewTx.result), invariant: 'contributor cannot perform independent review' },
+          { reason: reason(ownerReviewTx.result), invariant: 'task owner cannot be recorded as an independent reviewer' },
           { reason: reason(alteredReviewTx.result), invariant: 'review mandate cannot substitute a different artifact hash' },
         ],
-        receipts: [submitTx, acceptTx].map((tx) => ({ transactionHash: tx.transactionHash, blockNumber: tx.blockNumber, logs: tx.logs })),
+        receipts: [submitTx, acceptTx, ownerSubmitTx, ownerAcceptTx].map((tx) => ({ transactionHash: tx.transactionHash, blockNumber: tx.blockNumber, logs: tx.logs })),
         evidenceRef: 'browser-ethereumjs-vm-simulation',
         disclosure: 'Fixture identities and local in-memory VM only. Artifact content is not uploaded; only a deterministic demonstration hash is stored. No RPC or public-chain transaction.',
       };

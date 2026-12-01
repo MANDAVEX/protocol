@@ -1,9 +1,13 @@
 node_modules/
+/releases/mandavex-guard-rc2/
 .venv-audit/
 contracts/build/
 apps/web/arena-artifacts.json
 apps/web/arena-worker.js
 apps/web/adoption-status.json
+apps/web/build-info.json
+apps/web/production-config.json
+apps/web/production-workflow.bundle.js
 out/
 cache/
 dist/

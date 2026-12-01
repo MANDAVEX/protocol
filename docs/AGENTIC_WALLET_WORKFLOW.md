@@ -16,7 +16,7 @@ Once the official Developer Mode check passes and a reviewed Guard is deployed, 
 npm run mandate:prepare -- --issuer $ISSUER --executor $EXECUTOR --guard $GUARD --chain 56 --nonce $NONCE --expiry $EXPIRY --action submit-task --task-id $TASK_ID --artifact-hash $ARTIFACT_HASH
 ```
 
-For `accept-task`, retain the same task ID and artifact hash and use the task owner as the mandate issuer with a distinct reviewer as executor. The mainnet CLI refuses to prepare typed data unless the requested Guard matches a deployed address in `deployments/manifest.json`. Local `31337` data is fixture-only and cannot be used on mainnet.
+For owner acceptance, set both issuer and executor to the task owner and use `--action owner-accept-task`. For independent review, keep the owner as issuer, set a third-party reviewer as executor, and use `--action review-task`. Retain the submitted task ID and artifact hash in both cases. The mainnet CLI requires a deployment manifest with matching independent review, BscScan verification, and runtime hash. See the [first production collaboration](../hackathon/FIRST_PRODUCTION_COLLABORATION.md) for role-by-role commands.
 
 The CLI prints `agenticWalletSignRequestJson`, which is the official full request envelope:
 
@@ -32,19 +32,33 @@ baw sign-message preview --binanceChainId 56 --signType EIP712 --message $SIGN_R
 
 After the user has approved the exact preview, execute only its request ID. If the app creates an order, wait for user confirmation and retrieve it using the official result command. Confirm the returned signer equals the mandate issuer.
 
-## Preview and submit an execution
-
-Insert the returned signature into the CLI's unsigned execution template with the SDK. Then preview the exact Guard call:
+The official response returns `signature` and `signatureRecovery` separately. Save the CLI preparation output as `prepared.json`, then use the returned completed-signature fields to create a package and exact call data:
 
 ```powershell
-baw contract-call preview --binanceChainId 56 --from $EXECUTOR --to $GUARD --inputData $CALLDATA --json
+node scripts/mandate-cli.cjs finalize-baw --prepared prepared.json --signature $SIGNATURE --signature-recovery $SIGNATURE_RECOVERY
+```
+
+This command checks the EIP-712 signer against the prepared issuer and prints the signed package plus `bawContractCall.inputData`. It does not send a transaction. It rejects pending, malformed or mismatched signatures.
+
+## Preview and submit an execution
+
+Use the exact `bawContractCall` from `finalize-baw` to preview the Guard call:
+
+```powershell
+baw contract-call preview --binanceChainId 56 --from $EXECUTOR --to $GUARD --value 0 --inputData $CALLDATA --json
 ```
 
 Review decoded target, data, simulation, risk output, authority changes and fee with the user. Execute only after explicit approval of the exact request. Any app-level confirmation remains with the wallet holder. No transaction is allowed when the preview fails or differs from the approved call.
 
 ## Verify a public receipt
 
-After a confirmed transaction, verify from an independent BSC RPC:
+For task transitions, name the expected outcome explicitly so the receipt check distinguishes owner acceptance from independent review:
+
+```powershell
+npm run verify:receipt -- --tx $TRANSACTION_HASH --task-id $TASK_ID --artifact-hash $ARTIFACT_HASH --task-status independently-reviewed
+```
+
+Use `owner-accepted` or `submitted` when those are the expected events. After a confirmed transaction, verify from an independent BSC RPC:
 
 ```powershell
 npm run verify:receipt -- --tx $TRANSACTION_HASH

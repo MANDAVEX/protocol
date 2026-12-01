@@ -1,5 +1,7 @@
 # MANDAVEX
 
+The RC2 checkpoint includes separate owner acceptance and independent review, scoped task mandates, and receipt verification. Production task controls await a reviewed deployment. See the [founder deployment procedure](docs/DEPLOYMENT_WALLET_PROCEDURE.md), the [BscScan and Pages activation steps](docs/BSC_SCAN_VERIFICATION.md), and the [first production collaboration](hackathon/FIRST_PRODUCTION_COLLABORATION.md).
+
 ## Local Security Arena
 
 Run `npm run arena:local` and open `http://127.0.0.1:4173`. This starts an isolated Hardhat EVM on loopback, deploys fresh controlled test fixtures per scenario, and serves the interactive Arena. The permission-bound collaboration scenario submits a task artifact hash under an owner mandate, rejects self-review and artifact substitution, and accepts the exact hash under a distinct reviewer mandate. The valid counter fixture remains available. All Arena transactions use demo keys and mock identities; none reach a public chain.

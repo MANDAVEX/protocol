@@ -4,21 +4,21 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const { JsonRpcProvider, ContractFactory, keccak256, toUtf8Bytes } = require('ethers');
 const { AGENT_ID_BSC } = require('../packages/sdk/index.cjs');
+const { resolveBscRpc, rpcUrlLabel } = require('../scripts/bsc-rpc.cjs');
 const { contract } = require('../scripts/compile-contract.cjs');
 
 const port = 18546;
 const url = `http://127.0.0.1:${port}`;
-const forkRpc = process.env.BSC_RPC_URL || 'https://bsc-dataseed.binance.org';
+let forkRpc;
 let forkBlock;
 let server;
 let serverErrors = '';
 const provider = new JsonRpcProvider(url, 56, { staticNetwork: true });
 
 before(async () => {
-  const blockResponse = await fetch(forkRpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }) });
-  const blockResult = await blockResponse.json();
-  if (!blockResponse.ok || blockResult.error || !blockResult.result) throw new Error('Unable to get current BSC fork height');
-  forkBlock = Number(BigInt(blockResult.result));
+  const rpcVerification = await resolveBscRpc();
+  forkRpc = rpcVerification.rpcUrl;
+  forkBlock = rpcVerification.checkedAtBlock;
   server = spawn(process.execPath, [
     path.resolve('node_modules/hardhat/dist/src/cli.js'), '--network', 'default', 'node', '--hostname', '127.0.0.1', '--port', String(port),
     '--chain-id', '56', '--fork', forkRpc, '--fork-block-number', String(forkBlock),
@@ -73,7 +73,7 @@ test('production Agent ID registry is loaded from a block-pinned BSC fork and re
   const selector = keccak256(toUtf8Bytes('InvalidIdentity()')).slice(0, 10).toLowerCase();
   assert.ok(serialized.includes(selector), `expected InvalidIdentity from production registry, got: ${serialized.slice(0, 800)}`);
   assert.equal(await guard.demoCounter(), 0n);
-  console.log(JSON.stringify({ network: 'BSC mainnet state fork', forkBlock, registry: AGENT_ID_BSC, constructorArgument: AGENT_ID_BSC, deploymentGasUsed: deploymentReceipt.gasUsed.toString(), guardRuntimeCodeBytes: ((await provider.getCode(await guard.getAddress())).length - 2) / 2, registryCodeBytes: (code.length - 2) / 2, result: 'non-holder rejected at execution boundary' }));
+  console.log(JSON.stringify({ network: 'BSC mainnet state fork', forkBlock, registry: AGENT_ID_BSC, rpcEndpoint: rpcUrlLabel(forkRpc), constructorArgument: AGENT_ID_BSC, deploymentGasUsed: deploymentReceipt.gasUsed.toString(), guardRuntimeCodeBytes: ((await provider.getCode(await guard.getAddress())).length - 2) / 2, registryCodeBytes: (code.length - 2) / 2, result: 'non-holder rejected at execution boundary' }));
 });
 
 test('a real Agent ID holder passes both production registry identity gates on the BSC fork', async () => {
@@ -104,18 +104,18 @@ test('a real Agent ID holder passes both production registry identity gates on t
 
   let error;
   try {
-    await provider.call({
+    await provider.send('eth_call', [{
       from: holder,
       to: await guard.getAddress(),
       data: guard.interface.encodeFunctionData('execute', [mandate, payload, '0x']),
-    });
+    }, 'latest']);
   } catch (caught) { error = caught; }
   assert.ok(error, 'empty signature should be rejected');
   const serialized = JSON.stringify(error, Object.getOwnPropertyNames(error)).toLowerCase();
   const signatureSelector = keccak256(toUtf8Bytes('InvalidSignature()')).slice(0, 10).toLowerCase();
   assert.ok(serialized.includes(signatureSelector), `expected InvalidSignature after identity checks, got: ${serialized.slice(0, 800)}`);
   assert.equal(await guard.demoCounter(), 0n);
-  console.log(JSON.stringify({ network: 'local BSC mainnet-state fork', forkBlock, registry: AGENT_ID_BSC,
+  console.log(JSON.stringify({ network: 'local BSC mainnet-state fork', forkBlock, registry: AGENT_ID_BSC, rpcEndpoint: rpcUrlLabel(forkRpc),
     holder, balance: 'positive', result: 'issuer and executor identity gates passed; execution stopped at invalid signature',
     limitation: 'fork-only impersonation; no real holder signature and no successful authorized execution' }));
 });
