@@ -128,7 +128,7 @@ test('valid EIP-712 mandate executes, consumes bounded use, emits proof, and rev
   });
   assert.equal(localInteraction.verified, true, 'indexer verifies the canonical local Guard receipt');
   assert.equal(localInteraction.counted, false, 'local fixture interaction never qualifies as mainnet activity');
-  assert.equal(localInteraction.reason, 'fixture_or_non_mainnet_activity');
+  assert.equal(localInteraction.reason, 'no_verified_task_transition');
   await expectCustomError(ctx.guard.connect(ctx.executor).execute(mandate, payload, signature), 'UseLimit()');
   await (await ctx.guard.revoke(mandate)).wait();
   assert.equal(await ctx.guard.revoked(await ctx.guard.mandateId(mandate)), true);
@@ -151,6 +151,13 @@ test('permission-bound task handoff stores submission and accepts the exact arti
   }, guardAddress);
   assert.equal(submissionProof.verified, true);
   assert.equal(submissionProof.task.status, 'Submitted');
+  const localTaskActivity = await verifyInteraction(provider, submittedReceipt, {
+    guardAddress, registryAddress: await ctx.registry.getAddress(), chainId: 31337,
+    windowStart: 0, windowEnd: Number.MAX_SAFE_INTEGER,
+  });
+  assert.equal(localTaskActivity.task.artifactHash, artifactHash);
+  assert.equal(localTaskActivity.counted, false);
+  assert.equal(localTaskActivity.reason, 'fixture_or_non_mainnet_activity');
   assert.equal(verifyTaskReceipt(submittedReceipt, { taskId, artifactHash: keccak256(toUtf8Bytes('wrong')), status: 'Submitted' }, guardAddress).reason, 'task_artifactHash_mismatch');
   assert.equal(submitted.status, 1n);
   assert.equal(submitted.owner, submit.mandate.issuer);
