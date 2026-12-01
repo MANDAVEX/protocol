@@ -25,7 +25,7 @@
     "test:evm": "node --test tests/evm.test.cjs",
     "test:bsc-fork": "node --test tests/bsc-fork.test.cjs",
     "test:security-stress": "node scripts/security-stress.mjs",
-    "test": "node --test tests"
+    "test": "node --test --test-concurrency=1 \"tests/*.test.cjs\" \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "@ethereumjs/block": "^10.1.3",
