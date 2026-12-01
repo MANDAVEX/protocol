@@ -420,3 +420,44 @@ test('isolated interface rejects a Guard bytecode mismatch before the wallet sen
   const wrongConfig = { ...config, runtimeCodeHash: `0x${'99'.repeat(32)}` };
   await assert.rejects(executeSignedTaskPackage({ taskPackage, config: wrongConfig, provider, signer: ctx.executor }), /Live Guard bytecode does not match/);
 });
+
+test('the wallet preview can be cancelled before signing or sending, and only the issuer can revoke', async () => {
+  const { createSignedTaskPackage, revokeSignedTaskPackage } = await productionWorkflow;
+  const ctx = await fixture();
+  const config = await productionTestConfig(ctx);
+  const now = Number((await provider.getBlock('latest')).timestamp);
+  const issuer = await ctx.issuer.getAddress();
+  const options = {
+    signer: ctx.issuer, executor: await ctx.executor.getAddress(), taskId: `0x${'77'.repeat(32)}`,
+    artifactHash: `0x${'88'.repeat(32)}`, action: 'submit', guardAddress: ctx.guard.target,
+    chainId: 31337, now, nonce: 5n,
+  };
+  let signCalls = 0;
+  await assert.rejects(createSignedTaskPackage({
+    ...options,
+    signer: { getAddress: async () => issuer, signTypedData: async () => { signCalls++; } },
+    onPreview: async (fields) => {
+      assert.equal(fields.issuer, issuer);
+      assert.equal(fields.taskId, options.taskId);
+      return false;
+    },
+  }), /preview cancelled/);
+  assert.equal(signCalls, 0);
+  const taskPackage = await createSignedTaskPackage(options);
+  const revoke = { taskPackage, config, provider, signer: ctx.issuer };
+  await assert.rejects(revokeSignedTaskPackage({ ...revoke, signer: ctx.executor }), /issuer account/);
+  const mandateId = await ctx.guard.mandateId(taskPackage.mandate);
+  await assert.rejects(revokeSignedTaskPackage({ ...revoke, onPreview: async () => false }), /preview cancelled/);
+  assert.equal(await ctx.guard.revoked(mandateId), false);
+  const receipt = await revokeSignedTaskPackage({
+    ...revoke,
+    onPreview: async (fields) => {
+      assert.equal(fields.mandateId, mandateId);
+      assert.equal(fields.maxFeeWei, fields.gasLimit * fields.gasPrice);
+      assert.equal(fields.from, issuer);
+      return true;
+    },
+  });
+  assert.equal(receipt.mandateId, mandateId);
+  assert.equal(await ctx.guard.revoked(mandateId), true);
+});

@@ -1,28 +1,26 @@
-# Competition submission package
+# Competition submission
 
-**Current status: PARTIALLY IMPLEMENTED.** Prepared materials are listed below. A submission claiming a deployed product or qualifying adoption is blocked until real BNB Chain release and holder activity are independently evidenced.
+**BLOCKED pending a reviewed production deployment and verified holder activity.**
 
-## Prepared locally
+The official deadline is **December 9, 2026 at 09:00 Algiers time (08:00 UTC)**. Submit the project name, public site, verified open-source BSC contract, and description of Agent ID use through **Submit Project Now** in the official announcement. The Innovation Award requires a live product and at least 30 distinct Agent ID addresses interacting with the submitted contract during the window. Founding 50 is the project’s outreach target. The branding requirements reviewed here apply to campaign participation and impersonation. Community Promotion hashtags belong to the separate social campaign. [Official announcement and form](https://www.binance.com/vi/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
 
-- Product pitch: [`PITCH.md`](PITCH.md)
-- Technical whitepaper: [`../docs/WHITEPAPER.md`](../docs/WHITEPAPER.md)
-- Architecture and data-flow diagrams: [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
-- Developer integration and deployment preparation: [`../docs/DEVELOPER_QUICKSTART.md`](../docs/DEVELOPER_QUICKSTART.md)
-- Security controls, limitations and analysis: [`../SECURITY.md`](../SECURITY.md), [`../evidence/slither-titanium-report.txt`](../evidence/slither-titanium-report.txt)
-- Rehearsable product demonstration script: [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-- Holder onboarding: [`HOLDER_ONBOARDING.md`](HOLDER_ONBOARDING.md)
-- Build/test reports and adoption dashboard: [`../evidence/`](../evidence/)
+## Evidence to submit
 
-## Mandatory release evidence before claiming competition readiness
+- [ ] Exact independently reviewed Guard source commit, SHA-256, and compiler settings.
+- [ ] Founder-approved BSC deployment, confirmed runtime, BscScan source match, and reviewed live Pages commit.
+- [ ] One public artifact task completed using real holder-controlled wallet approvals, with its submission and review receipts verified.
+- [ ] At least 30 distinct organizer-qualifying Agent ID addresses documented within the window for the Innovation Award.
+- [ ] Founder-approved submission and confirmation.
 
-- [ ] Independent security review with disclosed findings and fixes.
-- [ ] Reviewed source commit and reproducible compiler settings.
-- [ ] Human-approved BNB deployment transaction; verified source and constructor configuration.
-- [ ] Public application reflects the reviewed deployment and keeps pending actions disabled until verified.
-- [ ] Real Agent ID holder signs the exact scoped mandate and directly approves the contract-call preview.
-- [ ] Successful mainnet receipt is checked against the Guard address, canonical block, event and identity state.
-- [ ] At least 30 distinct real Agent ID addresses meet the official interaction rule during the stated period; maintain evidence and avoid duplicate or synthetic activity.
-- [ ] Record a real product demo with actual limitations narrated; do not splice local fixtures into mainnet claims.
-- [ ] Submit through the official competition form before the verified deadline and save its confirmation.
+Use the local `?judge=1` route to rehearse the explanation. Label its receipts as simulation. Only include live activity after the public receipt verifier confirms it.
 
-The current authorization is $0 and forbids mainnet transactions. Therefore deployment and qualifying interaction gates remain intentionally unachieved. This checklist does not authorize spending, wallet prompts or transactions.
+## 90-second walkthrough
+
+| Time | Evidence | Judging criteria |
+| --- | --- | --- |
+| 0–20s | An owner wants a collaborator to reproduce a release checksum. Show lookup for the participant’s consented public Agent ID and explain both execution-time identity checks. | Agent ID integration · 30% |
+| 20–40s | Show the exact task ID, artifact hash, named executor and expiry in the owner’s mandate. Each wallet approves its own role. | Practicality · 25% |
+| 40–65s | Open the live task’s finalized submission and separate reviewer receipt. Open the BscScan source match and show the artifact hash in both. | Completion · 25% |
+| 65–90s | Show the isolated wrong-scope rejection and contrast the available close modes by their receipt fields. End on the public task proof. | Innovation · 20% |
+
+Use [the first collaboration walkthrough](FIRST_PRODUCTION_COLLABORATION.md) for the holder sequence. Keep the deployed address, finalized receipts, and count tied to the same reviewed release.

@@ -2,6 +2,8 @@
 
 **Current state: BLOCKED.** This procedure requires the observed founder-approved deployment transaction.
 
+Use the clean Ignition RC2 worktree for the exact deployment controller and archived Guard review. Use the reviewed Crown worktree for the separate application activation commit. Keep `guardSourceCommit` bound to the reviewed Guard checkpoint.
+
 1. Run `npm run --silent deploy:control -- verify <tx-hash> --preview out/ignition/deployment-preview.json` from the clean reviewed checkpoint. Save the JSON result. Match it to the BscScan transaction and contract address before source submission. The runtime verified by RPC includes the registry address and chain 56 immutables.
 2. Open the deployed address in [BscScan](https://bscscan.com/) and choose **Contract → Verify and Publish**. Choose **Solidity (Standard-Json-Input)**, compiler `v0.8.39+commit.ce47f2c8` and Apache-2.0. Upload `releases/mandavex-guard-rc2/standard-input.json`. If asked, choose `MandavexGuard.sol:MandavexGuard` and enter the hexadecimal constructor argument from `constructor-data.txt` without the `0x` prefix. The JSON sets optimization to 200 runs and the Paris EVM. [Explorer verification fields](https://docs.etherscan.io/api-reference/endpoint/verifysourcecode)
 3. Require an exact source match before recording BscScan verification. Recheck the deployed address, file content and settings against the release manifest and BSC runtime. Record the verified code page link.

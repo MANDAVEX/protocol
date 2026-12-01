@@ -1,2 +1,289 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080c12"><meta name="description" content="MANDAVEX: deterministic, permission-bound action for autonomous agents."><meta name="mandavex-genesis-api" content=""><title>MANDAVEX — Authority for Autonomous Intelligence</title><link rel="stylesheet" href="style.css?v=dev2"></head><body><div id="root"></div><script type="module" src="main.js?v=dev2"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080c12">
+  <meta name="description" content="MANDAVEX gives Agent ID holders a way to delegate a specific task, review the exact artifact and verify the resulting receipt.">
+  <meta name="mandavex-genesis-api" content="">
+  <title>MANDAVEX — The Authority Layer for Autonomous Intelligence</title>
+  <link rel="stylesheet" href="style.css?v=dev2">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner shell">
+      <a class="brand" href="./" aria-label="MANDAVEX home">
+        <span class="mark" aria-hidden="true">M</span><span>MANDAVEX<small>PROTOCOL</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#mission-control">Workspace</a>
+        <a href="#proofs">Proofs</a>
+        <a href="#arena">Arena</a>
+        <a href="#developers">Developers</a>
+      </nav>
+      <button class="outline wallet-button" id="connect" type="button">Connect wallet</button>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">The authority layer for <em>autonomous intelligence.</em></h1>
+        <p class="lead">Identity is not authority. Autonomy is not permission.</p>
+        <p class="sub">Delegate a specific task to a verified agent. Bind the artifact and the reviewer to signed authority, then verify the result on chain.</p>
+        <div class="actions">
+          <a class="gold" href="#first-action">Start a task <span aria-hidden="true">↗</span></a>
+          <a class="textlink" href="#proofs">Verify a receipt <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+
+      <aside class="missionControl" id="mission-control" aria-labelledby="mission-title">
+        <div class="mission-inner">
+          <div class="mission-heading">
+            <h2 id="mission-title">Mission Control</h2>
+            <span class="chain-label">BNB Chain · 56</span>
+          </div>
+          <div class="network-card" id="status">
+            <div>
+              <span class="sectionLabel">Guard deployment</span>
+              <p id="guard-state"><span class="status-dot"></span>Awaiting verified deployment</p>
+              <small id="mission-status" role="status">Checking release status…</small>
+              <a id="guard-link" class="textlink" hidden>View verified Guard on BscScan ↗</a>
+            </div>
+          </div>
+          <div class="missionLinks">
+            <a href="#identity"><span>Check Agent ID</span><span aria-hidden="true">↗</span></a>
+            <a href="#production"><span>Open task workspace</span><span aria-hidden="true">↗</span></a>
+            <a href="#arena"><span>Practice in Security Arena</span><span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </aside>
+      <div class="heroFoot" id="protocol">
+        <a href="#identity"><strong>Identity</strong><span>Verify an Agent ID address</span></a>
+        <a href="#production"><strong>Authority</strong><span>Bind a task and artifact</span></a>
+        <a href="#proofs"><strong>Evidence</strong><span>Verify the task receipt</span></a>
+      </div>
+    </section>
+
+    <section id="first-action" class="product-section" aria-labelledby="first-action-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Workspace</span>
+          <h2 id="first-action-title">Your first task</h2>
+        </div>
+        <p>Check a public Agent ID address, pick a task, and prepare the exact artifact. The owner signs the mandate. The named contributor submits it.</p>
+      </div>
+      <div class="first-grid">
+        <article id="identity" class="card identity-card">
+          <h3>Verify Agent ID</h3>
+          <p>Look up a public address against the official BNB Smart Chain registry.</p>
+          <form id="identity-form">
+            <label class="fieldLabel" for="identity-address">Public BSC address</label>
+            <input class="field" id="identity-address" name="address" placeholder="0x…" spellcheck="false" autocomplete="off" maxlength="42" required>
+            <button class="outline full" id="verify" type="submit">Check Agent ID</button>
+          </form>
+          <div id="result" class="feedback" role="status">Enter an address or connect a wallet.</div>
+        </article>
+        <article id="starter-tasks" class="card starterTasks">
+          <div class="workspace-title">
+            <h3>Founding 50 starter tasks</h3>
+          </div>
+          <p>Start with public work another participant can reproduce.</p>
+          <div id="starter-list" class="starterTaskGrid">
+            <button class="task-choice" type="button" data-starter-task="F50-01" aria-label="Prepare F50-01"><span>Review a specification</span><code>F50-01</code></button>
+            <button class="task-choice" type="button" data-starter-task="F50-02" aria-label="Prepare F50-02"><span>Reproduce a release checksum</span><code>F50-02</code></button>
+            <button class="task-choice" type="button" data-starter-task="F50-03" aria-label="Prepare F50-03"><span>Check citations</span><code>F50-03</code></button>
+            <button class="task-choice" type="button" data-starter-task="F50-04" aria-label="Prepare F50-04"><span>Reproduce a public aggregate</span><code>F50-04</code></button>
+            <button class="task-choice" type="button" data-starter-task="F50-05" aria-label="Prepare F50-05"><span>Reproduce a submitted check</span><code>F50-05</code></button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="production" class="product-section production" aria-labelledby="production-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Task authorization</span>
+          <h2 id="production-title">Mandates</h2>
+        </div>
+        <p>Sign one action for a named executor. After submission, the owner can accept it or authorize a third address to review the same artifact.</p>
+      </div>
+      <div id="starter-task-status" class="workspace-note" role="status" hidden></div>
+      <div id="production-status" class="adoptionStatus" role="status">Checking deployment…</div>
+      <div class="productionGrid">
+        <article class="card">
+          <h3>Owner</h3>
+          <label class="fieldLabel" for="production-action">Task operation</label>
+          <select class="field" id="production-action">
+            <option value="submit">Authorize contributor submission</option>
+            <option value="owner-accept">Owner acceptance</option>
+            <option value="independent-review">Independent review</option>
+          </select>
+          <label class="fieldLabel" for="production-executor">Named executor address</label>
+          <input class="field" id="production-executor" spellcheck="false" autocomplete="off" placeholder="0x…">
+          <label class="fieldLabel" for="production-task-id">Task ID</label>
+          <div class="productionInline">
+            <input class="field" id="production-task-id" spellcheck="false" autocomplete="off" placeholder="0x…">
+            <button class="outline" id="production-new-task" type="button">Generate</button>
+          </div>
+          <label class="fieldLabel" for="production-artifact-hash">Artifact hash (Keccak-256)</label>
+          <input class="field" id="production-artifact-hash" spellcheck="false" autocomplete="off" placeholder="0x…">
+          <label class="fieldLabel" for="production-artifact-file">Or hash a public artifact locally</label>
+          <input class="field" id="production-artifact-file" type="file">
+          <button class="gold full" id="production-prepare" type="button" disabled>Review mandate <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="card">
+          <h3>Executor</h3>
+          <p>Use the signed package from the owner. The Guard checks both Agent IDs, the task state, and the bound artifact at execution.</p>
+          <label class="fieldLabel" for="production-package">Signed package JSON</label>
+          <textarea class="field productionPackage" id="production-package" spellcheck="false" placeholder="Paste the owner's package"></textarea>
+          <div class="productionButtons">
+            <button class="outline" id="production-copy" type="button">Copy package</button>
+            <button class="gold" id="production-execute" type="button" disabled>Review execution <span aria-hidden="true">→</span></button>
+            <button class="outline" id="production-revoke" type="button" disabled>Revoke as issuer</button>
+          </div>
+          <p class="form-note">Independent review requires a reviewer address distinct from the owner and contributor. Artifacts stay off chain.</p>
+          <a class="textlink" href="#developers">Agentic Wallet guide and SDK ↗</a>
+        </article>
+      </div>
+      <dialog id="wallet-preview" aria-labelledby="preview-title">
+        <form method="dialog">
+          <h3 id="preview-title">Wallet approval</h3>
+          <dl id="preview-fields" class="evidence-fields"></dl>
+          <div class="productionButtons">
+            <button class="outline" value="cancel" autofocus>Cancel</button>
+            <button class="gold" value="continue">Continue to wallet <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+
+    <section id="proofs" class="product-section" aria-labelledby="proof-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Evidence</span>
+          <h2 id="proof-title">Proof Explorer</h2>
+        </div>
+        <p>Verify a finalized task receipt from a reviewed Guard. A receipt records the actors, close mode, and exact artifact commitment.</p>
+      </div>
+      <div class="first-grid">
+        <article class="card">
+          <h3>Task receipt</h3>
+          <form id="proof-form">
+            <label class="fieldLabel" for="proof-transaction">BSC transaction hash</label>
+            <input class="field" id="proof-transaction" spellcheck="false" autocomplete="off" maxlength="66" placeholder="0x…" required>
+            <button class="outline full" id="proof-verify" type="submit" disabled>Verify receipt</button>
+          </form>
+          <div id="proof-status" class="feedback" role="status">Checking reviewed deployments…</div>
+          <section id="proof-result" aria-label="Verified task receipt" hidden>
+            <dl id="proof-fields" class="evidence-fields"></dl>
+            <div class="productionButtons">
+              <a id="proof-share" class="textlink" hidden>Open shareable proof ↗</a>
+              <a id="proof-explorer-link" class="textlink" hidden>Open BscScan receipt ↗</a>
+            </div>
+          </section>
+        </article>
+        <article id="passport" class="card">
+          <h3>Agent Passport</h3>
+          <p>Share the registry result for a public Agent ID address. Each visitor checks the registry when they open the link.</p>
+          <div id="passport-address" class="address">No address selected</div>
+          <div id="passport-identity" class="feedback" role="status">Check an address to create a Passport.</div>
+          <a id="passport-share" class="textlink" hidden>Open shareable Passport ↗</a>
+          <a class="textlink passport-check" href="#identity">Check an address ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="arena" class="product-section arena" aria-labelledby="arena-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Simulation</span>
+          <h2 id="arena-title">Security Arena</h2>
+        </div>
+        <p>Run the Guard in an isolated EVM with demonstration keys and mock Agent IDs. Arena activity stays in this browser.</p>
+      </div>
+      <div class="arenaTools">
+        <article class="card">
+          <h3>Scenarios</h3>
+          <p id="arena-mode" class="feedback" role="status">Starting simulation…</p>
+          <div class="scenarioList" id="scenarios"></div>
+          <button class="outline full" id="compare" type="button">Compare open vs protected</button>
+        </article>
+        <article class="resultCard card">
+          <h3>Execution trace</h3>
+          <pre id="arena-result" aria-live="polite">Choose a scenario to inspect its result.</pre>
+          <details class="local-evidence">
+            <summary>Local receipts</summary>
+            <div class="feedback" id="passport-evidence">No local Arena results saved.</div>
+            <div class="proofList" id="proof-explorer"></div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section id="adoption" class="product-section" aria-labelledby="adoption-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Network evidence</span>
+          <h2 id="adoption-title">Protocol Observatory</h2>
+        </div>
+        <p>Report direct Agent ID holders observed in confirmed Guard receipts. Identity is checked at each receipt’s block.</p>
+      </div>
+      <div id="adoption-status" class="adoptionStatus" role="status">Loading the evidence snapshot…</div>
+      <dl class="adoptionGrid">
+        <div class="card"><dt>Scan status</dt><dd id="adoption-scan">—</dd><small id="adoption-scan-note"></small></div>
+        <div class="card"><dt>Observed holder addresses</dt><dd id="adoption-candidates">—</dd><small>Distinct direct senders</small></div>
+      </dl>
+      <p class="adoptionFoot">Snapshot <time id="adoption-built-at">—</time> · <a class="textlink" href="https://github.com/MANDAVEX/protocol/blob/main/docs/DEVELOPER_QUICKSTART.md#adoption-evidence-indexer-pre-deployment">Indexer method ↗</a></p>
+    </section>
+
+    <section id="developers" class="product-section" aria-labelledby="developers-title">
+      <div class="section-head">
+        <div>
+          <span class="sectionLabel">Integration</span>
+          <h2 id="developers-title">Build with MANDAVEX</h2>
+        </div>
+        <p>Use the SDK or CLI to build a scoped EIP-712 mandate, send it through your wallet, and verify the Guard receipt.</p>
+      </div>
+      <div class="developer-links">
+        <a class="card" href="https://github.com/MANDAVEX/protocol/blob/main/docs/DEVELOPER_QUICKSTART.md"><strong>Developer quickstart</strong><span>SDK, CLI, and receipt verification ↗</span></a>
+        <a class="card" href="https://developers.binance.com/en/docs/products/agentic-wallet/welcome" aria-label="Binance Agentic Wallet guide"><strong>Agentic Wallet</strong><span>Official installation and signing guide ↗</span></a>
+        <a class="card" href="https://github.com/MANDAVEX/protocol/blob/main/SECURITY.md"><strong>Security</strong><span>Scope, assumptions, and responsible disclosure ↗</span></a>
+      </div>
+    </section>
+
+    <section id="genesis" class="product-section" hidden>
+      <div class="section-head"><h2>Founding registrations</h2><p>Save or check an existing program registration.</p></div>
+      <div class="first-grid">
+        <article class="card">
+          <label class="fieldLabel" for="genesis-handle">Public X handle (optional)</label>
+          <input class="field" id="genesis-handle" maxlength="16" autocomplete="off" placeholder="@handle">
+          <button class="outline full" data-register="community" type="button">Register interest</button>
+          <button class="quiet" data-genesis="community" type="button">Save a device-only note</button>
+          <div id="community-result" class="feedback" role="status"></div>
+        </article>
+        <article class="card">
+          <label class="fieldLabel" for="genesis-agent-wallet">Public Agent ID address</label>
+          <input class="field" id="genesis-agent-wallet" autocomplete="off" placeholder="0x…">
+          <button class="outline full" data-register="agent" type="button">Verify and register</button>
+          <button class="quiet" data-genesis="agent" type="button">Save a device-only note</button>
+          <div id="agent-result" class="feedback" role="status"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <strong>MANDAVEX</strong>
+      <div>
+        <a href="https://github.com/MANDAVEX/protocol">GitHub ↗</a>
+        <a href="https://x.com/Mandavex">X ↗</a>
+      </div>
+      <small>Build <code id="build-id">local</code></small>
+    </div>
+  </footer>
+  <script type="module" src="main.js?v=dev2"></script>
+</body>
+</html>

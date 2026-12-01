@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { AbiCoder, Interface, keccak256, toUtf8Bytes } = require('ethers');
 const { DEFAULT_END, DEFAULT_START, scanActivity, verifyInteraction } = require('../scripts/index-activity.cjs');
+const { ACTION_INCREMENT, ACTION_TASK_SUBMIT, encodeTaskPayload } = require('../packages/sdk/index.cjs');
 
 const guard = '0x0000000000000000000000000000000000000011';
 const registry = '0x0000000000000000000000000000000000000022';
@@ -9,13 +10,23 @@ const issuer = '0x0000000000000000000000000000000000000033';
 const executor = '0x0000000000000000000000000000000000000044';
 const relayer = '0x0000000000000000000000000000000000000055';
 const hash = (tag) => keccak256(toUtf8Bytes(tag));
-const eventInterface = new Interface(['event ActionAuthorized(bytes32 indexed mandateId,address indexed issuer,address indexed executor,bytes32 action,bytes32 payloadHash,uint32 useNumber,uint256 counterAfter)']);
+const eventInterface = new Interface([
+  'event ActionAuthorized(bytes32 indexed mandateId,address indexed issuer,address indexed executor,bytes32 action,bytes32 payloadHash,uint32 useNumber,uint256 counterAfter)',
+  'event TaskTransition(bytes32 indexed taskId,uint8 status,uint8 reviewMode,address indexed owner,address contributor,address reviewer,bytes32 artifactHash,bytes32 indexed mandateId)',
+]);
 const blockHash = (n) => `0x${n.toString(16).padStart(64, '0')}`;
 const blockFor = (number, timestamp = DEFAULT_START) => ({ number, timestamp, hash: blockHash(number) });
 
-function makeLog({ txHash, number = 100, sender = executor, timestamp = DEFAULT_START, action = hash('task-submit') } = {}) {
-  const encoded = eventInterface.encodeEventLog(eventInterface.getEvent('ActionAuthorized'), [hash(`mandate:${txHash}`), issuer, sender, action, hash(`payload:${txHash}`), 1, 1]);
-  return { address: guard, topics: encoded.topics, data: encoded.data, transactionHash: txHash, blockNumber: number, blockHash: blockHash(number), timestamp, index: 0 };
+function makeLog({ txHash, number = 100, sender = executor, timestamp = DEFAULT_START, action = ACTION_TASK_SUBMIT } = {}) {
+  const taskId = hash(`task:${txHash}`);
+  const artifact = hash(`artifact:${txHash}`);
+  const mandateId = hash(`mandate:${txHash}`);
+  const encoded = eventInterface.encodeEventLog('ActionAuthorized', [mandateId, issuer, sender, action, keccak256(encodeTaskPayload(taskId, artifact)), 1, 1]);
+  const context = { address: guard, transactionHash: txHash, blockNumber: number, blockHash: blockHash(number), timestamp };
+  const transition = action === ACTION_TASK_SUBMIT ? {
+    ...context, ...eventInterface.encodeEventLog('TaskTransition', [taskId, 1, 0, issuer, sender, '0x0000000000000000000000000000000000000000', artifact, mandateId]), index: 1,
+  } : null;
+  return { ...context, ...encoded, transition, index: 0 };
 }
 
 function providerFixture(logs = [], { sender = executor, identity = true, noIdentity = [], latest = 120 } = {}) {
@@ -23,7 +34,7 @@ function providerFixture(logs = [], { sender = executor, identity = true, noIden
   const transactions = new Map();
   const blocks = new Map();
   for (const log of logs) {
-    receipts.set(log.transactionHash, { status: 1, to: guard, hash: log.transactionHash, blockNumber: log.blockNumber, blockHash: log.blockHash, logs: [log] });
+    receipts.set(log.transactionHash, { status: 1, to: guard, hash: log.transactionHash, blockNumber: log.blockNumber, blockHash: log.blockHash, logs: log.transition ? [log, log.transition] : [log] });
     transactions.set(log.transactionHash, { from: sender });
     blocks.set(log.blockNumber, blockFor(log.blockNumber, log.timestamp));
   }
@@ -58,6 +69,14 @@ test('indexer counts a canonical direct-holder receipt at the window start and r
   assert.equal(result.counted, true);
   assert.equal(result.identityObservation, 'balanceOf read at the receipt block after block execution; not transaction-level pre-state');
   assert.equal(result.reason, 'mainnet_direct_holder_interaction_candidate');
+});
+
+test('an authorized demo counter call cannot become a production task candidate', async () => {
+  const txHash = hash('demo-counter');
+  const provider = providerFixture([makeLog({ txHash, action: ACTION_INCREMENT })]);
+  const result = await verifyInteraction(provider, provider.receipts.get(txHash), { guardAddress: guard, registryAddress: registry, chainId: 56 });
+  assert.equal(result.counted, false);
+  assert.equal(result.reason, 'no_verified_task_transition');
 });
 
 test('competition window end is exclusive and relayed sender activity is not a candidate', async () => {

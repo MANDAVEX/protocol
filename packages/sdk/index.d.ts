@@ -52,3 +52,7 @@ export function verifyTaskReceipt(
   expected: { taskId: string; artifactHash: string; status: 'Submitted' | 'Accepted'; reviewMode?: TaskReviewMode; owner?: string; contributor?: string; reviewer?: string },
   guardAddress: string,
 ): { verified: false; reason: string } | ({ verified: true; task: VerifiedTaskReceipt } & Record<string, unknown>);
+export function discoverTaskReceipt(
+  receipt: Pick<TransactionReceipt, 'status' | 'logs' | 'hash' | 'blockNumber' | 'to'>,
+  guardAddress: string,
+): ReturnType<typeof verifyTaskReceipt>;

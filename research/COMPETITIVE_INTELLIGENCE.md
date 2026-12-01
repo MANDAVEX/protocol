@@ -1,5 +1,15 @@
 # Competitive intelligence
 
+## Crown product comparison · 2026-12-01
+
+| Project | First-party evidence | Product decision |
+| --- | --- | --- |
+| Agent Voice | The public code and README describe Agent ID holder polls and one vote per ID. The workflow is simpler than a multi-role task. [Repository](https://github.com/Einju/agent-voice) | Give users one concrete task and one visible eligibility check at entry. |
+| AgentProof | The public code documents holder-gated, per-address attestations, each with an evidence hash. [Repository](https://github.com/belski21-growl/AgentProof) | Make a task receipt independently readable, and let a real collaborator compare evidence commitments across the two projects. |
+| Beyond Agent Guard | The public README describes transaction risk assessment and accountability. The founder self-reports an Agent ID and does not supply an attributable public wallet there. [Repository](https://github.com/Millen5/BEYOND-AGENT-GUARD-) | Keep spend and risk-scoring scope out of MANDAVEX. Focus on authorized work a reviewer can reproduce. Keep holder status marked publicly claimed. |
+
+MANDAVEX’s concrete demonstration is one exact public artifact submitted by a named contributor under an owner mandate and closed by a separately authorized reviewer. The public evidence binds role, task, artifact and close mode. Relative adoption and live competitor deployment status were outside this source comparison.
+
 Updated 2026-11-25. This is a first-pass desk review, not a complete competitor census or independent security audit. Recheck public repos and deployed contracts before submission.
 
 ## Live competitor surfaced during Phase II review

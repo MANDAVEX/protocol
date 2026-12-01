@@ -162,6 +162,31 @@ function verifyTaskReceipt(receipt, expected = {}, guardAddress) {
   } };
 }
 
+function discoverTaskReceipt(receipt, guardAddress) {
+  const transitions = [];
+  for (const log of receipt?.logs || []) {
+    if (log.address?.toLowerCase() !== guardAddress?.toLowerCase()) continue;
+    try {
+      const parsed = guardInterface.parseLog(log);
+      if (parsed?.name === 'TaskTransition') transitions.push(parsed.args);
+    } catch { /* unrelated log */ }
+  }
+  if (transitions.length !== 1) return { verified: false, reason: 'expected_single_task_transition' };
+  const transition = transitions[0];
+  const reviewMode = ['None', 'OwnerAcceptance', 'IndependentReview'][Number(transition.reviewMode)];
+  if (reviewMode === undefined || !/^0x(?!0{64}$)[0-9a-f]{64}$/i.test(transition.taskId) ||
+      !/^0x(?!0{64}$)[0-9a-f]{64}$/i.test(transition.artifactHash)) {
+    return { verified: false, reason: 'invalid_task_transition' };
+  }
+  return verifyTaskReceipt(receipt, {
+    taskId: transition.taskId,
+    artifactHash: transition.artifactHash,
+    status: Number(transition.status),
+    reviewMode,
+    payloadHash: keccak256(encodeTaskPayload(transition.taskId, transition.artifactHash)),
+  }, guardAddress);
+}
+
 async function verifyOnchainReceipt(provider, transactionHash, { chainId = 56, guardAddress, expected = {}, expectedTask } = {}) {
   if (!provider || !/^0x[0-9a-fA-F]{64}$/.test(transactionHash || '') || !/^0x[0-9a-fA-F]{40}$/.test(guardAddress || '')) {
     return { verified: false, reason: 'invalid_verification_input' };
@@ -192,4 +217,4 @@ async function verifyOnchainReceipt(provider, transactionHash, { chainId = 56, g
   }
 }
 
-module.exports = { AGENT_ID_BSC, ACTION_INCREMENT, ACTION_TASK_SUBMIT, ACTION_TASK_OWNER_ACCEPT, ACTION_TASK_REVIEW, encodeTaskPayload, typedMandate, encodeExecute, encodeRevoke, normalizeAgenticWalletSignature, verifyReceipt, verifyTaskReceipt, verifyOnchainReceipt };
+module.exports = { AGENT_ID_BSC, ACTION_INCREMENT, ACTION_TASK_SUBMIT, ACTION_TASK_OWNER_ACCEPT, ACTION_TASK_REVIEW, encodeTaskPayload, typedMandate, encodeExecute, encodeRevoke, normalizeAgenticWalletSignature, verifyReceipt, verifyTaskReceipt, discoverTaskReceipt, verifyOnchainReceipt };

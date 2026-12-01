@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { chromium, firefox, webkit } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const evidenceDir = path.join(root, 'out/ignition/browser');
+const evidenceDir = path.join(root, 'out/crown/browser');
 const screenshotDir = path.join(evidenceDir, 'screenshots');
 const publicMode = process.argv.includes('--public');
 const engineName = process.argv.includes('--engine') ? process.argv[process.argv.indexOf('--engine') + 1] : 'chromium';
@@ -34,7 +34,7 @@ async function run() {
   fs.mkdirSync(screenshotDir, { recursive: true });
   const configResponse = await fetch(new URL('production-config.json', previewUrl));
   if (!configResponse.ok) throw new Error('Production configuration unavailable for this build.');
-  const { enabled } = await configResponse.json();
+  const { enabled, proofDeployments } = await configResponse.json();
   if (typeof enabled !== 'boolean') throw new Error('Production configuration has no activation flag.');
   const browser = await browserType.launch({ headless: true });
   const results = [];
@@ -63,6 +63,8 @@ async function run() {
       if (!mode.includes('browser-side EVM')) throw new Error(`${viewport.name}: ${mode}`);
       await page.getByRole('heading', { name: 'Mission Control' }).waitFor();
       await page.getByRole('link', { name: 'Binance Agentic Wallet guide' }).waitFor();
+      await page.getByRole('heading', { name: 'Proof Explorer' }).waitFor();
+      if (!(await page.getByRole('navigation', { name: 'Main navigation' }).isVisible())) throw new Error(`${viewport.name}: navigation unavailable`);
       if (await page.locator('[data-starter-task]').count() !== 5) throw new Error(`${viewport.name}: expected five public starter task templates`);
       await page.getByRole('button', { name: 'Prepare F50-01' }).click();
       const preparedStarter = await page.evaluate(() => ({
@@ -77,6 +79,12 @@ async function run() {
       await page.waitForFunction((expected) => document.querySelector('#production-status')?.textContent.startsWith(expected), enabled ? 'READY' : 'BLOCKED', { timeout: 10000 });
       if ((await page.locator('#production-prepare').isEnabled()) !== enabled || (await page.locator('#production-execute').isEnabled()) !== enabled) {
         throw new Error(`${viewport.name}: production controls do not match the release configuration`);
+      }
+      if ((await page.locator('#production-revoke').isEnabled()) !== enabled) throw new Error(`${viewport.name}: revocation release gate mismatch`);
+      const hasProofDeployment = Array.isArray(proofDeployments) && proofDeployments.length > 0;
+      if (!enabled && !hasProofDeployment) {
+        await page.waitForFunction(() => document.querySelector('#proof-status')?.textContent.includes('after a reviewed Guard'));
+        if (await page.locator('#proof-verify').isEnabled()) throw new Error(`${viewport.name}: proof verification enabled without a reviewed deployment`);
       }
 
       const accessibility = await page.evaluate(() => {
@@ -124,9 +132,12 @@ async function run() {
         throw new Error(`${viewport.name}: task transition or close-mode evidence missing`);
       }
 
+      await page.getByText('Local receipts', { exact: true }).click();
       const proof = await page.locator('#passport-evidence').innerText();
       const proofCount = await page.locator('#proof-explorer details').count();
-      if (!proof.includes('2 local Arena runs') || proofCount < 3) throw new Error(`${viewport.name}: proof explorer did not update`);
+      if (!proof.includes('2 local Arena runs') || proofCount < 3) {
+        throw new Error(`${viewport.name}: local receipt list has ${proofCount} receipts with status "${proof}"`);
+      }
       if (pageErrors.length) throw new Error(`${viewport.name}: page errors ${pageErrors.join('; ')}`);
 
       results.push({

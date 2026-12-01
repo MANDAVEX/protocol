@@ -20,6 +20,11 @@ test('only the reviewed RC2 deployment manifest unlocks site configuration', () 
   };
   assert.equal(isVerifiedDeployment(manifest), true);
   assert.equal(productionConfig(manifest).guardAddress, guard);
+  assert.equal(productionConfig(manifest).proofDeployments[0].guardAddress, guard);
+  const retired = { ...manifest, productionTransactionsEnabled: false };
+  assert.equal(productionConfig(retired).proofDeployments[0].sourceCommit, commit);
+  assert.equal(productionConfig({ historicalDeployments: [retired, retired] }).proofDeployments.length, 1);
+  assert.equal(productionConfig({ historicalDeployments: [{ ...retired, securityReview: null }] }).proofDeployments.length, 0);
   for (const bad of [
     { ...manifest, status: 'VERIFIED' },
     { ...manifest, guardSourceHash: '72455f719e52e49f9343e61ff3056ed1795a4417fea910004c8a710bd609c106' },

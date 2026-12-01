@@ -1,5 +1,14 @@
 # PROJECT_STATE
 
+## Operation Crown · 2026-12-01
+
+- **VERIFIED** · The deployment candidate is the immutable RC2 Guard from `ab9011e9aaa5ac754a8af3596a33a0707c31c037`. Source and compiler pins are in [rc2-pins.json](releases/rc2-pins.json). The newer website changes use the same Guard ABI. [Architecture decision](DECISIONS.md#2026-12-01--crown-keeps-the-immutable-rc2-guard)
+- **IMPLEMENTED BUT UNVERIFIED on mainnet** · Task workspace, exact wallet approvals, issuer revocation, versioned task receipt links and address-based Agent Passport. Proof Explorer checks agreement on the reviewed runtime and finalized task receipt. The indexer excludes the demo increment action from task activity.
+- **VERIFIED** · Public Pages and the latest successful public CI still refer to the earlier `33a400b` preview. Crown has not run on GitHub Actions. [Public Pages](https://mandavex.github.io/protocol/) · [Public CI](https://github.com/MANDAVEX/protocol/actions/runs/45932943190)
+- **BLOCKED** · Independent written review, founder-designated public deployer, and exact wallet confirmation are needed for deployment. Production activation, the first Agentic Wallet holder operation, and verified collaboration will follow an observed receipt and BscScan source match. [Deployment procedure](docs/DEPLOYMENT_WALLET_PROCEDURE.md)
+
+## Prior verification record
+
 Updated: 2026-11-26 (Africa/Algiers)
 
 ## Status

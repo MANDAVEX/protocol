@@ -64,9 +64,11 @@ See [Agentic Wallet workflow](AGENTIC_WALLET_WORKFLOW.md) for the official docum
 
 `npm run verify:receipt -- --tx 0x...` reads `deployments/manifest.json`, then verifies the BSC chain, target Guard, successful transaction receipt, canonical receipt block and `ActionAuthorized` event using the configured public RPC. It refuses to make an RPC lookup until a deployed Guard is recorded. The verifier authenticates on-chain event data, not the truth of external artifacts.
 
+In Proof Explorer, a reviewed deployment can be read with production writes disabled. A `?proof=<transaction-hash>#proofs` link verifies agreement from two BSC nodes on a finalized task transition, exact Guard runtime, deployment block, direct executor, and artifact commitment. Explorer support for retired RC2 releases comes from reviewed entries in `historicalDeployments`. For another ABI, add a separately reviewed decoder before registering its deployments.
+
 ## Adoption evidence indexer (pre-deployment)
 
-`npm run index:activity -- --guard ADDRESS --deployment-block N --chain 56` scans `ActionAuthorized` logs in confirmed block pages, checks canonical receipt block hashes, retries RPC failures, validates successful Guard-targeted receipts, and reads Agent ID `balanceOf` for the transaction sender, mandate issuer, and executor at the receipt block. Inputs also support `--registry`, `--rpc-url`, `--page-size`, `--confirmations`, `--window-start`, and `--window-end`. Keep RPC credentials in environment variables; never put keys in commands or evidence.
+`npm run index:activity -- --guard ADDRESS --deployment-block N --chain 56` scans `ActionAuthorized` logs in confirmed block pages. A counted interaction also needs a matching RC2 task transition and artifact commitment. The tool checks canonical receipt blocks and reads Agent ID `balanceOf` for the sender, issuer, and executor at that block. Inputs also support `--registry`, `--rpc-url`, `--page-size`, `--confirmations`, `--window-start`, and `--window-end`. Keep RPC credentials in environment variables.
 
 The report separates `candidateCount` from `qualifyingCount`, which remains zero pending organizer rules and genuine deployed-chain evidence. Relayer/delegated senders are excluded pending organizer confirmation. Historical identity reads are post-block state, not exact transaction pre-state; archive RPC failure is reported and never treated as eligibility. A local receipt integration test validates parsing and non-mainnet exclusion on chain 31337 only; it cannot create competition participation.
 

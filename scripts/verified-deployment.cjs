@@ -32,7 +32,23 @@ function isVerifiedDeployment(manifest) {
 }
 
 function productionConfig(manifest) {
-  const enabled = manifest?.productionTransactionsEnabled === true && isVerifiedDeployment(manifest);
+  const verified = isVerifiedDeployment(manifest);
+  const enabled = manifest?.productionTransactionsEnabled === true && verified;
+  const history = Array.isArray(manifest?.historicalDeployments) ? manifest.historicalDeployments : [];
+  const proofDeployments = [];
+  for (const record of [...(verified ? [manifest] : []), ...history.filter(isVerifiedDeployment)]) {
+    const guardAddress = record.network.mandavexGuard.toLowerCase();
+    if (proofDeployments.some((entry) => entry.guardAddress === guardAddress)) continue;
+    proofDeployments.push({
+      guardAddress,
+      chainId: record.network.chainId,
+      version: 'guard-rc2',
+      runtimeCodeHash: record.runtimeCodeHash,
+      deploymentBlock: record.deploymentBlock,
+      deploymentBlockHash: record.deploymentBlockHash,
+      sourceCommit: record.guardSourceCommit,
+    });
+  }
   return {
     enabled,
     chainId: pins.chainId,
@@ -41,6 +57,7 @@ function productionConfig(manifest) {
     guardAddress: enabled ? manifest.network.mandavexGuard : null,
     runtimeCodeHash: enabled ? manifest.runtimeCodeHash : null,
     status: enabled ? 'VERIFIED_AND_ENABLED' : 'BLOCKED',
+    proofDeployments,
   };
 }
 

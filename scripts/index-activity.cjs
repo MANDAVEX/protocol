@@ -1,7 +1,7 @@
 const { Contract, Interface, JsonRpcProvider, getAddress, id } = require('ethers');
 const fs = require('node:fs');
 const path = require('node:path');
-const { AGENT_ID_BSC } = require('../packages/sdk/index.cjs');
+const { AGENT_ID_BSC, discoverTaskReceipt } = require('../packages/sdk/index.cjs');
 
 const GUARD_EVENTS = new Interface(['event ActionAuthorized(bytes32 indexed mandateId,address indexed issuer,address indexed executor,bytes32 action,bytes32 payloadHash,uint32 useNumber,uint256 counterAfter)']);
 const REGISTRY_ABI = ['function balanceOf(address owner) view returns (uint256)'];
@@ -51,6 +51,11 @@ async function verifyInteraction(provider, receipt, { guardAddress, registryAddr
   const event = GUARD_EVENTS.parseLog(log);
   const [tx, block] = await Promise.all([provider.getTransaction(receipt.hash), provider.getBlock(receipt.blockNumber)]);
   if (!tx || !block || block.hash.toLowerCase() !== receipt.blockHash.toLowerCase() || (log.blockHash && log.blockHash.toLowerCase() !== block.hash.toLowerCase())) return { verified: false, reason: 'receipt_block_not_canonical' };
+  const taskEvidence = discoverTaskReceipt(receipt, guard);
+  if (!taskEvidence.verified) return {
+    verified: true, counted: false, reason: 'no_verified_task_transition',
+    transactionHash: receipt.hash, blockNumber: receipt.blockNumber,
+  };
   const inWindow = block.timestamp >= windowStart && block.timestamp < windowEnd;
   const sender = getAddress(tx.from);
   const issuer = getAddress(event.args.issuer);
@@ -76,6 +81,7 @@ async function verifyInteraction(provider, receipt, { guardAddress, registryAddr
     identityObservation: 'balanceOf read at the receipt block after block execution; not transaction-level pre-state',
     timestamp: block.timestamp, sender, issuer, executor, identities,
     event: { mandateId: event.args.mandateId, action: event.args.action, payloadHash: event.args.payloadHash, useNumber: Number(event.args.useNumber) },
+    task: taskEvidence.task,
     explorerUrl: Number(chainId) === 56 ? `https://bscscan.com/tx/${receipt.hash}` : null,
   };
 }

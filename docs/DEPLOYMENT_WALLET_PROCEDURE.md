@@ -2,9 +2,13 @@
 
 **Current state: BLOCKED.** The release requires an independent human review and the founder's approval of the exact transaction. The deployer is the public account the founder designates. This procedure uses the founder's own wallet and puts no credentials in the repository.
 
+## Dedicated deployer
+
+Use a founder-controlled EOA that supports a direct contract-creation request. For a new wallet, open the official MetaMask browser extension listing in a dedicated browser profile, then complete account creation and recovery privately. In the wallet select **BNB Smart Chain**. If the network must be added, use chain ID **56**, the BNB symbol, and the official BSC mainnet RPC. Copy only the public address for the read-only account and balance check. The deployer does not need to hold an Agent ID. The separate Agentic Wallet workflow requires real holder accounts for signing and task execution. [MetaMask official download](https://metamask.com/download) · [BNB Smart Chain network details](https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/)
+
 ## Prepare and inspect
 
-From the clean checkpoint named in the reviewer package:
+From the clean Ignition RC2 checkpoint named in the reviewer package. The Crown checkout is used for the website and activation commit.
 
 ```powershell
 npm ci
