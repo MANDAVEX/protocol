@@ -1,11 +1,11 @@
 {
   "project": "MANDAVEX",
-  "status": "PRE_DEPLOYMENT",
-  "productionTransactionsEnabled": false,
-  "guardSourceCommit": null,
+  "status": "DEPLOYED",
+  "productionTransactionsEnabled": true,
+  "guardSourceCommit": "ab9011e9aaa5ac754a8af3596a33a0707c31c037",
   "guardSourceHash": "fa3c7999140c7eac8e7f745ad9f46409952098d5fc6689ffa740fb01b986e98c",
   "candidateRelease": "releases/mandavex-guard-rc2/release.json",
-  "runtimeCodeHash": null,
+  "runtimeCodeHash": "0x2db9e4a7995fb846ca68be3a3cb6902bab058ca637cf0039108bea8b44946d23",
   "securityReview": null,
   "network": {
     "name": "BNB Smart Chain",
@@ -13,17 +13,77 @@
     "agentIdRegistry": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
     "agentIdRegistrySource": "official Binance hackathon announcement",
     "agentIdRegistryCodeHash": "0xc4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace",
-    "agentIdRegistryCodeHashCheckedAtBlock": 136701804,
-    "mandavexGuard": null
+    "agentIdRegistryCodeHashCheckedAtBlock": 137081140,
+    "mandavexGuard": "0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2"
   },
-  "deploymentTransaction": null,
-  "deploymentBlock": null,
-  "deploymentBlockHash": null,
-  "deploymentVerification": null,
+  "deploymentTransaction": "0x2a0ff4e68f992a989222ae771a26421945de938918a2fa551483bfe3288477b6",
+  "deploymentBlock": 137081140,
+  "deploymentBlockHash": "0xf2eabdffe196de0efe73dbaac7df7e22e9e4d701219a0614cf014926dc5bfd95",
+  "deploymentVerification": {
+    "status": "VERIFIED",
+    "scope": "Saved wallet request and finalized BSC deployment independently corroborated",
+    "chainId": 56,
+    "transactionHash": "0x2a0ff4e68f992a989222ae771a26421945de938918a2fa551483bfe3288477b6",
+    "deployer": "0x6768dad9043a778E3a6fd3131bf52e37c1B02022",
+    "address": "0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2",
+    "blockNumber": 137081140,
+    "blockHash": "0xf2eabdffe196de0efe73dbaac7df7e22e9e4d701219a0614cf014926dc5bfd95",
+    "gasUsed": "1416175",
+    "feeBnb": "0.00007080875",
+    "runtimeCodeHash": "0x2db9e4a7995fb846ca68be3a3cb6902bab058ca637cf0039108bea8b44946d23",
+    "runtimeBytes": 6287,
+    "registry": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
+    "registryCodeHash": "0xc4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace",
+    "rpcObservations": [
+      {
+        "endpoint": "https://bsc-rpc.publicnode.com",
+        "finalizedAtHeight": 137081575,
+        "finalizedBlockHash": "0x005e26d0914be6007180e9a60d039ee90e929e404330d00b7e78c650967bc186"
+      },
+      {
+        "endpoint": "https://bsc-rpc.blockreq.com/v1/rpc/public",
+        "finalizedAtHeight": 137081577,
+        "finalizedBlockHash": "0xc16210d8f37d1b2bd93ccf0dc7bf41ddecf2501c9300a929c9f7e303edf38ee0"
+      }
+    ],
+    "sourceCommit": "ab9011e9aaa5ac754a8af3596a33a0707c31c037",
+    "sourceSha256": "fa3c7999140c7eac8e7f745ad9f46409952098d5fc6689ffa740fb01b986e98c",
+    "initCodeSha256": "002c944474d0120d78b00343c15081d3f8b01fdd2db08df18df840c19ef20fd8",
+    "previewMatched": true,
+    "previewRequestSha256": "1252271b91063a3980a6d9b9e6b1769eff5cfd62a6108f848fe630fe74928d1c",
+    "bscScan": "https://bscscan.com/address/0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2#code"
+  },
   "compiler": "solc 0.8.39",
-  "optimizer": { "enabled": true, "runs": 200 },
+  "optimizer": {
+    "enabled": true,
+    "runs": 200
+  },
   "evmVersion": "paris",
-  "sourceCommit": null,
-  "bscScanVerification": null,
-  "adminPermissions": "Source and ABI expose no owner/admin function; the contract is immutable with no upgrade role. Fork test also asserts no owner function is present. Source is not deployed."
+  "sourceCommit": "ab9011e9aaa5ac754a8af3596a33a0707c31c037",
+  "bscScanVerification": {
+    "status": "VERIFIED",
+    "match": "EXACT",
+    "address": "0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2",
+    "sourceUnit": "MandavexGuard.sol",
+    "contractName": "MandavexGuard.sol:MandavexGuard",
+    "compiler": "0.8.39+commit.ce47f2c8",
+    "sourceSha256": "fa3c7999140c7eac8e7f745ad9f46409952098d5fc6689ffa740fb01b986e98c",
+    "creationInputSha256": "002c944474d0120d78b00343c15081d3f8b01fdd2db08df18df840c19ef20fd8",
+    "runtimeSha256": "50dc93b6ba0485a0fb98d711eaab2e438b9fca035345afd1b8898114428a29ca",
+    "runtimeCodeHash": "0x2db9e4a7995fb846ca68be3a3cb6902bab058ca637cf0039108bea8b44946d23",
+    "url": "https://bscscan.com/address/0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2#code",
+    "observedAtUtc": "2026-12-02T23:41:40.1231610Z"
+  },
+  "adminPermissions": "The verified RC2 Guard has no owner, upgrade, pause or withdrawal role. Agent ID registry administration is external.",
+  "releaseAuthorization": {
+    "status": "FOUNDER_AUTHORIZED_LIMITED_RELEASE",
+    "sourceCommit": "ab9011e9aaa5ac754a8af3596a33a0707c31c037",
+    "sourceSha256": "fa3c7999140c7eac8e7f745ad9f46409952098d5fc6689ffa740fb01b986e98c",
+    "deploymentInitCodeSha256": "002c944474d0120d78b00343c15081d3f8b01fdd2db08df18df840c19ef20fd8",
+    "chainId": 56,
+    "scope": "PUBLIC_NON_CUSTODIAL_ARTIFACTS",
+    "independentHumanReview": "NOT_OBTAINED",
+    "unresolvedCriticalOrHigh": 0,
+    "reportReference": "docs/RC2_TECHNICAL_REVIEW.md"
+  }
 }

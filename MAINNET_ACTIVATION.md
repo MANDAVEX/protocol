@@ -1,6 +1,6 @@
 # MANDAVEX mainnet activation runbook
 
-**Current status: BLOCKED pending founder wallet confirmation.** The founder authorized the limited public-artifact release of frozen RC2 while independent human review continues. The fee ceiling is USD 10, constrained by the funded balance. [Deployment wallet procedure](docs/DEPLOYMENT_WALLET_PROCEDURE.md)
+**VERIFIED.** Frozen RC2 finalized at BSC block 137081140 and BscScan reports an exact source match. The production manifest enables the founder-authorized public-artifact release. Independent human review is pending. [Production manifest](deployments/manifest.json) · [BscScan source](https://bscscan.com/address/0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2#code)
 
 ## Ordered activation gates
 

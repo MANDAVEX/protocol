@@ -21,6 +21,13 @@ function packageRelease() {
       sha256(Buffer.from(JSON.stringify(reproduced.abi))) !== build.abiSha256) {
     throw new Error('BscScan Standard JSON Input does not reproduce the pinned RC2 build');
   }
+  const verificationInput = structuredClone(build.standardInput);
+  verificationInput.settings.outputSelection = { '*': { '*': ['abi', 'metadata', 'evm.bytecode', 'evm.deployedBytecode'] } };
+  const verificationOutput = JSON.parse(solc.compile(JSON.stringify(verificationInput))).contracts?.['MandavexGuard.sol']?.MandavexGuard;
+  if (verificationOutput?.evm.bytecode.object !== reproduced.evm.bytecode.object ||
+      verificationOutput.evm.deployedBytecode.object !== reproduced.evm.deployedBytecode.object) {
+    throw new Error('Expanded explorer output selection changed the pinned RC2 bytecode.');
+  }
   const files = {
     'MandavexGuard.sol': build.standardInput.sources['MandavexGuard.sol'].content,
     'MandavexGuard.abi.json': json(build.abi),
@@ -29,6 +36,7 @@ function packageRelease() {
     'constructor-data.txt': build.constructorData + '\n',
     'MandavexGuard.runtime-bsc.txt': build.runtime + '\n',
     'standard-input.json': json(build.standardInput),
+    'bscscan-exact-standard-input.json': json(verificationInput),
     'immutable-references.json': json(reproduced.evm.deployedBytecode.immutableReferences),
   };
   const release = {

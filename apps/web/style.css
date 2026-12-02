@@ -147,7 +147,7 @@ h1 { text-wrap: balance; }
 .sectionLabel { color: var(--gold); font: 500 10px/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
 .network-card p { margin-top: 7px; color: var(--ivory); font-weight: 500; }
 .status-dot { display: inline-block; width: 6px; height: 6px; background: var(--gold); border-radius: 50%; margin: 0 8px 2px 0; }
-.network-card small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; }
+.network-card small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .network-card .textlink { margin-top: 10px; }
 .missionLinks { display: grid; margin-top: 10px; }
 .missionLinks a {
