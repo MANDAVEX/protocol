@@ -7,6 +7,7 @@ const INDEPENDENT_BSC_ENDPOINTS = Object.freeze([
   'https://bsc-rpc.publicnode.com',
   'https://bsc-dataseed-public.bnbchain.org',
 ]);
+const ARCHIVE_BSC_ENDPOINT = 'https://bsc-rpc.blockreq.com/v1/rpc/public';
 
 const PUBLIC_BSC_ENDPOINTS = [
   ...INDEPENDENT_BSC_ENDPOINTS,
@@ -142,4 +143,4 @@ async function resolveBscRpc({ env = process.env, endpoints = PUBLIC_BSC_ENDPOIN
   };
 }
 
-module.exports = { INDEPENDENT_BSC_ENDPOINTS, PUBLIC_BSC_ENDPOINTS, resolveBscRpc, rpcUrlLabel };
+module.exports = { INDEPENDENT_BSC_ENDPOINTS, ARCHIVE_BSC_ENDPOINT, PUBLIC_BSC_ENDPOINTS, resolveBscRpc, rpcUrlLabel };

@@ -116,3 +116,7 @@ The shared task-ID namespace exposes an availability risk once an identifier is 
 The founder superseded the independent human review prerequisite for this release. The deployment and activation tools accept an explicit founder authorization tied to the frozen RC2 source, init code and BSC chain. The application identifies the limited release and discloses the pending independent human review. The original review record remains available for an attributable independent report.
 
 Use the immutable deployment for non-custodial public-artifact collaboration. Keep the exact founder wallet confirmation, ten-dollar equivalent ceiling, finalized two-operator receipt, pinned runtime and registry, and exact BscScan source verification. [RC2 technical release assessment](docs/RC2_TECHNICAL_REVIEW.md)
+
+## 2026-12-02 — Corroborate deployment state with an archive fallback
+
+The BNB Chain public node returned a pruned-state error at RC2's creation block. When a primary cannot serve historical state and the other primary succeeds, an independent archive provider can supply the missing observation. Both operators still verify the exact transaction, canonical receipt, finality, deployed runtime and registry at the creation block. A mismatch stops verification. [Archive endpoint documentation](https://blockreq.com/chains/bsc)

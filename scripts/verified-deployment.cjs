@@ -1,5 +1,5 @@
 const pins = require('../releases/rc2-pins.json');
-const { INDEPENDENT_BSC_ENDPOINTS } = require('./bsc-rpc.cjs');
+const { INDEPENDENT_BSC_ENDPOINTS, ARCHIVE_BSC_ENDPOINT } = require('./bsc-rpc.cjs');
 
 const isAddress = (value) => typeof value === 'string' && /^0x[0-9a-f]{40}$/i.test(value);
 const isHash = (value) => typeof value === 'string' && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(value);
@@ -42,7 +42,12 @@ function matchesFinalizedCreation(manifest) {
       !Array.isArray(evidence.rpcObservations) || evidence.rpcObservations.length !== INDEPENDENT_BSC_ENDPOINTS.length) {
     return false;
   }
-  const observations = INDEPENDENT_BSC_ENDPOINTS.map((endpoint) => evidence.rpcObservations.find((entry) => entry?.endpoint === endpoint));
+  const observations = evidence.rpcObservations;
+  const endpoints = new Set(observations.map((entry) => entry?.endpoint));
+  if (endpoints.size !== INDEPENDENT_BSC_ENDPOINTS.length ||
+      [...endpoints].some((endpoint) => endpoint !== ARCHIVE_BSC_ENDPOINT && !INDEPENDENT_BSC_ENDPOINTS.includes(endpoint))) {
+    return false;
+  }
   if (!observations.every((observation) => Number.isSafeInteger(observation?.finalizedAtHeight) &&
       observation.finalizedAtHeight >= evidence.blockNumber && isHash(observation.finalizedBlockHash) &&
       (observation.finalizedAtHeight !== evidence.blockNumber || same(observation.finalizedBlockHash, evidence.blockHash)))) {

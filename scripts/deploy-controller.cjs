@@ -8,7 +8,7 @@ const {
 } = require('ethers');
 const { contract, mock } = require('./compile-contract.cjs');
 const { candidateBuild, expectedRuntime, sha256 } = require('./guard-candidate.cjs');
-const { INDEPENDENT_BSC_ENDPOINTS, resolveBscRpc } = require('./bsc-rpc.cjs');
+const { INDEPENDENT_BSC_ENDPOINTS, ARCHIVE_BSC_ENDPOINT, resolveBscRpc } = require('./bsc-rpc.cjs');
 const { matchesIndependentReview, matchesLimitedRelease, matchesReleaseAuthorization } = require('./verified-deployment.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -337,11 +337,20 @@ function verificationProvider(url) {
 }
 
 async function corroborateCreation(txHash, build, preview, createProvider) {
-  const observations = await Promise.allSettled(INDEPENDENT_BSC_ENDPOINTS.map(async (endpoint) => {
+  const observe = async (endpoint) => {
     const provider = createProvider(endpoint);
     try { return { endpoint, ...await observeCreation(provider, txHash, build, preview) }; }
     finally { provider.destroy(); }
-  }));
+  };
+  const observations = await Promise.allSettled(INDEPENDENT_BSC_ENDPOINTS.map(observe));
+  const pruned = observations
+    .map((result, index) => ({ result, index }))
+    .filter(({ result }) => result.status === 'rejected' &&
+      /historical state(?: .+)? is not available|missing trie node/i.test(result.reason?.message));
+  if (pruned.length === 1 && observations.some((result) => result.status === 'fulfilled')) {
+    const [archive] = await Promise.allSettled([observe(ARCHIVE_BSC_ENDPOINT)]);
+    observations[pruned[0].index] = archive;
+  }
   const failed = observations.find((result) => result.status === 'rejected');
   if (failed) throw new Error(`Two independent BSC RPC operators must verify the finalized creation. ${failed.reason.message}`);
   const [first, second] = observations.map(({ value }) => value);

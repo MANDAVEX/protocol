@@ -1,5 +1,10 @@
 # PROJECT_STATE
 
+## RC2 mainnet creation · 2026-12-02
+
+- **VERIFIED** · The founder-confirmed CREATE transaction matches the saved request and finalized on BNB Smart Chain at block 137081140. PublicNode and BlockReq reproduced the exact RC2 runtime and official Agent ID registry at that block. The transaction fee was 0.00007080875 BNB. [Creation receipt](https://bscscan.com/tx/0x2a0ff4e68f992a989222ae771a26421945de938918a2fa551483bfe3288477b6)
+- **BLOCKED** · Public signing and the production campaign require exact BscScan source verification and a tested Pages activation build. [Contract code page](https://bscscan.com/address/0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2#code)
+
 ## Limited launch · 2026-12-02
 
 - **VERIFIED** · The founder authorized a public-artifact release of frozen RC2 with independent human review pending. The source assessment identified residual risks and found no substantiated critical or high-severity issue. [Technical assessment](docs/RC2_TECHNICAL_REVIEW.md)

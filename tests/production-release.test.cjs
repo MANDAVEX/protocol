@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const { getAddress, getCreateAddress, id, Interface, keccak256, toQuantity } = require('ethers');
 const { candidateBuild } = require('../scripts/guard-candidate.cjs');
 const { assertCreation, assertApprovedPreview, corroborateCreation, checkedBudget, verify } = require('../scripts/deploy-controller.cjs');
-const { INDEPENDENT_BSC_ENDPOINTS } = require('../scripts/bsc-rpc.cjs');
+const { INDEPENDENT_BSC_ENDPOINTS, ARCHIVE_BSC_ENDPOINT } = require('../scripts/bsc-rpc.cjs');
 const { isVerifiedDeployment, prepareActivation, productionConfig } = require('../scripts/verified-deployment.cjs');
 const { reviewedDeploymentFixture } = require('./fixtures/reviewed-deployment.cjs');
 
@@ -55,12 +55,16 @@ test('limited RC2 release records founder authority separately and keeps the evi
   assert.deepEqual(active.releaseAuthorization, review);
   assert.equal(productionConfig(active).enabled, true);
   assert.equal(productionConfig(active).independentHumanReview, false);
+  const [first, second] = inputs.verification.rpcObservations;
+  const withArchive = { ...inputs.verification, rpcObservations: [first, { ...second, endpoint: ARCHIVE_BSC_ENDPOINT }] };
+  assert.equal(productionConfig(prepareActivation({ ...inputs, verification: withArchive })).enabled, true);
   for (const mismatch of [
     { review: { ...review, sourceCommit: '1'.repeat(40) } },
     { review: { ...review, deploymentInitCodeSha256: '1'.repeat(64) } },
     { review: { ...review, unresolvedCriticalOrHigh: 1 } },
     { review: { ...review, independentHumanReview: 'VERIFIED' } },
     { verification: { ...inputs.verification, rpcObservations: [] } },
+    { verification: { ...inputs.verification, rpcObservations: [first, { ...second, endpoint: 'https://untrusted.example' }] } },
     { explorer: { ...inputs.explorer, status: 'UNVERIFIED' } },
   ]) {
     assert.throws(() => prepareActivation({ ...inputs, ...mismatch }), /must match/);
@@ -183,6 +187,14 @@ test('two independent receipt observations must agree on the creation, finalized
   await assert.rejects(observations(node({ runtime: '0x6001' })), /runtime/);
   await assert.rejects(observations(node({ gasUsed: 1400001n })), /disagree on the finalized deployment/);
   await assert.rejects(observations(node({ finalizedHash: id('another finalized block') })), /disagree on the finalized deployment/);
+  const pruned = { ...node(), getCode: async () => { throw new Error('historical state is not available'); } };
+  const withArchive = (archive) => corroborateCreation(hash, build, preview, (endpoint) => {
+    if (endpoint === ARCHIVE_BSC_ENDPOINT) return archive;
+    return endpoint === INDEPENDENT_BSC_ENDPOINTS[0] ? node() : pruned;
+  });
+  const archivedReceipt = await withArchive(node());
+  assert.deepEqual(archivedReceipt.rpcObservations.map((entry) => entry.endpoint), [INDEPENDENT_BSC_ENDPOINTS[0], ARCHIVE_BSC_ENDPOINT]);
+  await assert.rejects(withArchive(node({ runtime: '0x6001' })), /runtime/);
 });
 
 test('wallet preflight makes only reads and rejects account, chain, nonce or expired preview mismatches', async () => {
