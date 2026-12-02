@@ -42,7 +42,7 @@ test('only the reviewed RC2 deployment manifest unlocks site configuration', () 
 
 test('limited RC2 release records founder authority separately and keeps the evidence gates', () => {
   const build = candidateBuild();
-  const base = require('../deployments/manifest.json');
+  const base = { status: 'PRE_DEPLOYMENT', network: { chainId: 56 } };
   const sourceCommit = 'ab9011e9aaa5ac754a8af3596a33a0707c31c037';
   const release = reviewedDeploymentFixture({ build, guard: '0x' + '12'.repeat(20), sourceCommit,
     blockNumber: 42, blockHash: id('limited block'), transactionHash: id('limited transaction') });
@@ -79,7 +79,7 @@ test('deployment budget uses exact arithmetic and refuses more than ten dollars 
 
 test('activation preparation builds from the corroborated creation without mutating the predeployment manifest', () => {
   const build = candidateBuild();
-  const base = require('../deployments/manifest.json');
+  const base = { status: 'PRE_DEPLOYMENT', network: { chainId: 56 } };
   const release = reviewedDeploymentFixture({ build, guard: '0x' + '12'.repeat(20), sourceCommit: '1'.repeat(40),
     blockNumber: 42, blockHash: id('activation block'), transactionHash: id('activation transaction') });
   const inputs = { base, verification: release.deploymentVerification, review: release.securityReview, explorer: release.bscScanVerification };

@@ -26,7 +26,7 @@ async function readTaskProof(provider, hash, deployments) {
       !sameHash(tx.hash, hash) || !sameHash(receipt.hash, hash) || !sameHash(receipt.to, deployment.guardAddress) ||
       tx.blockNumber !== receipt.blockNumber || !sameHash(tx.blockHash, receipt.blockHash) ||
       receipt.blockNumber < deployment.deploymentBlock) {
-    throw new Error('No matching transaction and receipt for a reviewed BSC Guard.');
+    throw new Error('No matching transaction and receipt for a verified BSC Guard.');
   }
 
   const [block, finalized, deploymentBlock, code] = await Promise.all([
@@ -59,11 +59,11 @@ async function readTaskProof(provider, hash, deployments) {
 
 async function verifyPublicTaskProof(hash, deployments, providers) {
   if (!HASH.test(hash)) throw new Error('Enter a 66-character BSC transaction hash.');
-  if (!Array.isArray(deployments) || !deployments.length) throw new Error('No reviewed Guard deployment is available for receipt verification.');
+  if (!Array.isArray(deployments) || !deployments.length) throw new Error('No verified Guard deployment is available for receipt verification.');
   const results = await Promise.allSettled(providers.map((provider) => readTaskProof(provider, hash, deployments)));
   const proofs = results.filter((result) => result.status === 'fulfilled').map(({ value }) => value);
   if (proofs.length < 2 || !proofs.every((proof) => JSON.stringify(proof) === JSON.stringify(proofs[0]))) {
-    throw new Error('Two public BSC nodes could not agree on a finalized task receipt for a reviewed Guard.');
+    throw new Error('Two public BSC nodes could not agree on a finalized task receipt for a verified Guard.');
   }
   return proofs[0];
 }
@@ -155,10 +155,10 @@ function mountProofExplorer(config) {
   const deepLink = new URLSearchParams(location.search).get('proof');
   if (deepLink) input.value = deepLink.slice(0, 66);
   if (!Array.isArray(deployments) || !deployments.length) {
-    status.textContent = 'Proof verification opens after a reviewed Guard deployment is recorded.';
+    status.textContent = 'Proof verification opens after a verified Guard deployment is recorded.';
     return;
   }
-  const instruction = 'Paste a transaction hash to check a reviewed Guard on BNB Smart Chain.';
+  const instruction = 'Paste a finalized BNB Smart Chain task transaction hash.';
   status.textContent = instruction;
   button.disabled = false;
   input.addEventListener('input', () => {

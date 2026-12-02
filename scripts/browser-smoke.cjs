@@ -36,7 +36,7 @@ async function run() {
   fs.mkdirSync(screenshotDir, { recursive: true });
   const configResponse = await fetch(new URL('production-config.json', previewUrl));
   if (!configResponse.ok) throw new Error('Production configuration unavailable for this build.');
-  const { enabled, proofDeployments } = await configResponse.json();
+  const { enabled, proofDeployments, guardAddress, independentHumanReview } = await configResponse.json();
   if (typeof enabled !== 'boolean') throw new Error('Production configuration has no activation flag.');
   const browser = await browserType.launch({ headless: true });
   const results = [];
@@ -130,8 +130,20 @@ async function run() {
       if ((await page.locator('#production-revoke').isEnabled()) !== enabled) throw new Error(`${viewport.name}: revocation release gate mismatch`);
       const hasProofDeployment = Array.isArray(proofDeployments) && proofDeployments.length > 0;
       if (!enabled && !hasProofDeployment) {
-        await page.waitForFunction(() => document.querySelector('#proof-status')?.textContent.includes('after a reviewed Guard'));
+        await page.waitForFunction(() => document.querySelector('#proof-status')?.textContent.includes('after a verified Guard'));
         if (await page.locator('#proof-verify').isEnabled()) throw new Error(`${viewport.name}: proof verification enabled without a reviewed deployment`);
+      }
+      if (enabled) {
+        await page.locator('#guard-link').waitFor({ state: 'visible' });
+        if (await page.locator('#guard-link').getAttribute('href') !== `https://bscscan.com/address/${guardAddress}#code` ||
+            !hasProofDeployment || !proofDeployments.some((entry) => entry.guardAddress.toLowerCase() === guardAddress.toLowerCase()) ||
+            !(await page.locator('#proof-verify').isEnabled())) {
+          throw new Error(`${viewport.name}: verified Guard is missing from Mission Control or Proof Explorer`);
+        }
+        if (independentHumanReview === false &&
+            !(await page.locator('#mission-status').innerText()).includes('Independent human review pending')) {
+          throw new Error(`${viewport.name}: limited release assurance disclosure missing`);
+        }
       }
 
       const accessibility = await page.evaluate(() => {

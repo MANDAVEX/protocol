@@ -66,7 +66,7 @@ See [Agentic Wallet workflow](AGENTIC_WALLET_WORKFLOW.md) for the official docum
 
 In Proof Explorer, a reviewed deployment can be read with production writes disabled. A `?proof=<transaction-hash>#proofs` link verifies agreement from two BSC nodes on a finalized task transition, exact Guard runtime, deployment block, direct executor, and artifact commitment. Explorer support for retired RC2 releases comes from reviewed entries in `historicalDeployments`. For another ABI, add a separately reviewed decoder before registering its deployments.
 
-## Adoption evidence indexer (pre-deployment)
+## Adoption evidence indexer
 
 `npm run index:activity -- --guard ADDRESS --deployment-block N --chain 56` scans `ActionAuthorized` logs in confirmed block pages. A counted interaction also needs a matching RC2 task transition and artifact commitment. The tool checks canonical receipt blocks and reads Agent ID `balanceOf` for the sender, issuer, and executor at that block. Inputs also support `--registry`, `--rpc-url`, `--page-size`, `--confirmations`, `--window-start`, and `--window-end`. Keep RPC credentials in environment variables.
 

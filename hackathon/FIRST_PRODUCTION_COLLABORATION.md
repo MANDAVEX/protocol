@@ -1,10 +1,10 @@
 # First production collaboration
 
-**Status: IMPLEMENTED BUT UNVERIFIED.** Use the commands after the reviewed RC2 deployment and BscScan verification appear in the manifest. The official Agentic Wallet session and first real receipt still need verification.
+**Status: IMPLEMENTED BUT UNVERIFIED.** Use the commands when Mission Control shows the verified Guard as active. The first holder-controlled Agentic Wallet session and task receipt still need verification.
 
 ## Choose a public task and confirm roles
 
-Start with **F50-02, Reproduce a release checksum**. Pick a public, stable source artifact and agree which command and digest the contributor should reproduce. The contributor writes a short public report with the source link, command, observed digest and result. Make a separate copy of the exact report bytes for reviewers to hash. Keep sensitive material out of both the report and the public event. The Guard records the artifact commitment and the task result, while readers evaluate the report themselves.
+Start with **F50-02, Reproduce a release checksum**. Use the pinned SDK file and digest supplied in the workspace, or agree on another public artifact. The contributor shares a short report with the source link, observed digest and result. Keep a copy of the exact report bytes for the reviewer. Use public information throughout. The Guard commits to the report bytes. The reviewer checks the underlying evidence.
 
 In the task workspace, select **Reproduce a release checksum**, enter the public source URL and expected SHA-256, and choose the downloaded artifact. The browser computes the digest and makes a report you can download as `f50-02-release-checksum.txt`. Share those exact bytes. The owner can select **Prepare submission** to generate a fresh task ID and populate the report's Keccak-256 commitment. These preparation steps are available before mainnet activation.
 
@@ -64,4 +64,4 @@ In either case the owner signs the fresh mandate for the named executor. The nam
 
 ## Share the evidence
 
-Require a canonical BSC receipt for each transition. Share the task ID, artifact hash, close mode, and a verified Proof Explorer link at `https://mandavex.github.io/protocol/?proof=<task-transaction-hash>#proofs`. Its check requires two BSC nodes to agree on a finalized receipt from a reviewed Guard. Separately, `https://mandavex.github.io/protocol/?passport=<consented-public-address>#passport` opens an Agent Passport with the registry response at lookup time. Historical holder activity for the adoption report is checked at the receipt block. Use public links with each participant's consent.
+Require a canonical BSC receipt for each transition. Share the task ID, artifact hash, close mode, and a verified Proof Explorer link at `https://mandavex.github.io/protocol/?proof=<task-transaction-hash>#proofs`. Its check requires two BSC nodes to agree on a finalized receipt from a verified Guard. Separately, `https://mandavex.github.io/protocol/?passport=<consented-public-address>#passport` opens an Agent Passport with the registry response at lookup time. Historical holder activity for the adoption report is checked at the receipt block. Use public links with each participant's consent.

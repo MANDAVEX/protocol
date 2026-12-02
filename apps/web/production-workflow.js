@@ -334,6 +334,7 @@ function mountProductionWorkflow(config) {
     checked = requireWorkflowConfig(config);
   } catch {
     output.textContent = 'BLOCKED · Signing and execution open after a verified Guard is activated.';
+    $('#guard-state').textContent = 'Guard verification pending';
     mission.textContent = 'Production tasks open after the Guard is deployed and verified.';
     if (config?.proofDeployments?.length) {
       $('#guard-state').textContent = 'Verified Guard · read only';

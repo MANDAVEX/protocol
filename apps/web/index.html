@@ -31,7 +31,7 @@
       <div class="hero-copy">
         <h1 id="hero-title">Task authorization for <em>verified agents.</em></h1>
         <p class="lead">One signed mandate names the agent, the task and the artifact.</p>
-        <p class="sub">Start with a public Agent ID lookup or reproduce an SDK checksum. Mission Control shows when on-chain execution is available.</p>
+        <p class="sub">Assign a public artifact for review, or start by checking an Agent ID and reproducing the SDK checksum.</p>
         <div class="actions">
           <a class="gold" href="#first-action">Start a task <span aria-hidden="true">↗</span></a>
           <a class="textlink" href="#identity">Look up an Agent ID <span aria-hidden="true">→</span></a>
@@ -47,7 +47,7 @@
           <div class="network-card" id="status">
             <div>
               <span class="sectionLabel">Guard deployment</span>
-              <p id="guard-state"><span class="status-dot"></span>Awaiting verified deployment</p>
+              <p id="guard-state"><span class="status-dot"></span>Checking deployment</p>
               <small id="mission-status" role="status">Checking release status…</small>
               <a id="guard-link" class="textlink" hidden>View verified Guard on BscScan ↗</a>
             </div>
@@ -189,7 +189,7 @@
           <span class="sectionLabel">Evidence</span>
           <h2 id="proof-title">Proof Explorer</h2>
         </div>
-        <p>Verify a finalized task receipt from a reviewed Guard. A receipt records the actors, close mode, and exact artifact commitment.</p>
+        <p>Verify a finalized task receipt to see who acted, how the task closed, and the exact artifact commitment.</p>
       </div>
       <div class="first-grid proof-layout">
         <article id="task-receipt" class="card">
@@ -199,7 +199,7 @@
             <input class="field" id="proof-transaction" spellcheck="false" autocomplete="off" maxlength="66" placeholder="0x…" required>
             <button class="outline full" id="proof-verify" type="submit" disabled>Verify receipt</button>
           </form>
-          <div id="proof-status" class="feedback" role="status">Checking reviewed deployments…</div>
+          <div id="proof-status" class="feedback" role="status">Checking verified deployments…</div>
           <section id="proof-result" aria-label="Verified task receipt" hidden>
             <dl id="proof-fields" class="evidence-fields"></dl>
             <div class="productionButtons">
@@ -272,7 +272,7 @@
         <div class="card"><dt>Scan status</dt><dd id="adoption-scan">—</dd><small id="adoption-scan-note"></small></div>
         <div class="card"><dt>Observed holder addresses</dt><dd id="adoption-candidates">—</dd><small>Distinct direct senders</small></div>
       </dl>
-      <p class="adoptionFoot">Snapshot <time id="adoption-built-at">—</time> · <a class="textlink" href="https://github.com/MANDAVEX/protocol/blob/main/docs/DEVELOPER_QUICKSTART.md#adoption-evidence-indexer-pre-deployment">Indexer method ↗</a></p>
+      <p class="adoptionFoot">Snapshot <time id="adoption-built-at">—</time> · <a class="textlink" href="https://github.com/MANDAVEX/protocol/blob/main/docs/DEVELOPER_QUICKSTART.md#adoption-evidence-indexer">Indexer method ↗</a></p>
     </section>
 
     <section id="developers" class="product-section" aria-labelledby="developers-title">

@@ -1,5 +1,3 @@
-const fs = require('node:fs');
-const path = require('node:path');
 const { JsonRpcProvider } = require('ethers');
 const { ACTION_TASK_OWNER_ACCEPT, ACTION_TASK_REVIEW, ACTION_TASK_SUBMIT, verifyOnchainReceipt } = require('../packages/sdk/index.cjs');
 const { isVerifiedDeployment } = require('./verified-deployment.cjs');
@@ -16,8 +14,7 @@ async function main(args = process.argv.slice(2)) {
       (taskStatus && !['submitted', 'owner-accepted', 'independently-reviewed'].includes(taskStatus.toLowerCase()))) {
     throw new Error('Usage: node scripts/verify-receipt.cjs --tx TRANSACTION_HASH [--task-id 0x… --artifact-hash 0x… --task-status submitted|owner-accepted|independently-reviewed]');
   }
-  const manifestPath = path.resolve(__dirname, '../deployments/manifest.json');
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const manifest = require('../deployments/manifest.json');
   const guardAddress = manifest.network?.mandavexGuard;
   if (!isVerifiedDeployment(manifest)) {
     process.stdout.write(`${JSON.stringify({ status: 'BLOCKED', evidenceStatus: 'NOT IMPLEMENTED', reason: 'The deployment manifest has no verified BNB Guard address. No RPC lookup was attempted.' }, null, 2)}\n`);

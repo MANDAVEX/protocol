@@ -60,7 +60,7 @@ test('public proof independently agrees on the reviewed task and binds its artif
 });
 
 test('public proof rejects unreviewed deployments, stale finality, wrong runtime, and inconsistent receipts', async () => {
-  await assert.rejects(verifyPublicTaskProof(hash, [], []), /No reviewed Guard/);
+  await assert.rejects(verifyPublicTaskProof(hash, [], []), /No verified Guard/);
   for (const mismatch of [
     node({ code: '0x6001' }), node({ finalized: 101 }), node({ corruptBinding: true }),
     node({ target: reviewer }), node({ mode: 1 }),
