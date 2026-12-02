@@ -1,5 +1,10 @@
 # PROJECT_STATE
 
+## Limited launch · 2026-12-02
+
+- **VERIFIED** · The founder authorized a public-artifact release of frozen RC2 with independent human review pending. The source assessment identified residual risks and found no substantiated critical or high-severity issue. [Technical assessment](docs/RC2_TECHNICAL_REVIEW.md)
+- **BLOCKED** · Mainnet creation awaits the founder's exact wallet confirmation. The public application and proof history will recognize a new deployment after finalized receipt corroboration and exact BscScan source verification.
+
 ## Operation Libertas · 2026-12-01
 
 - **VERIFIED** · The dedicated MetaMask account passed the read-only BNB Smart Chain check. The frozen RC2 build reproduced, its constructor and code hashes match, and the new unsigned fee check stays within the founder’s USD 10 limit.

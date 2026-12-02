@@ -110,3 +110,9 @@ Use the frozen Ignition controller and founder's wallet for contract creation. U
 Recommend the existing immutable and non-custodial Guard for a limited public-artifact release. A qualified conflict-free human can review the exact frozen candidate. A commercial certificate is optional under the published competition rules. The launch still requires an attributable written report, resolved material findings, and the founder’s confirmation of the exact transaction. [Official competition rules](https://www.binance.com/en/support/announcement/detail/95f5dbe0ea674a48a739b59e046648bf)
 
 The shared task-ID namespace exposes an availability risk once an identifier is public. Fresh IDs and preflight checks support recovery, and the signed scope and artifact binding continue to protect existing tasks. BNB Chain transaction order controls competing closure and revocation. The external Agent ID registry controls eligibility. Removing the demo action would leave those residuals. Issuer-scoped IDs require a separately reviewed version, an updated ABI and clients, and preserved verification for old receipts.
+
+## 2026-12-02 — Authorize a limited public-artifact release of RC2
+
+The founder superseded the independent human review prerequisite for this release. The deployment and activation tools accept an explicit founder authorization tied to the frozen RC2 source, init code and BSC chain. The application identifies the limited release and discloses the pending independent human review. The original review record remains available for an attributable independent report.
+
+Use the immutable deployment for non-custodial public-artifact collaboration. Keep the exact founder wallet confirmation, ten-dollar equivalent ceiling, finalized two-operator receipt, pinned runtime and registry, and exact BscScan source verification. [RC2 technical release assessment](docs/RC2_TECHNICAL_REVIEW.md)

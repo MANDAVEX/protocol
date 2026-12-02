@@ -32,7 +32,7 @@ function packageRelease() {
     'immutable-references.json': json(reproduced.evm.deployedBytecode.immutableReferences),
   };
   const release = {
-    releaseStatus: 'RC2 · INDEPENDENT HUMAN REVIEW REQUIRED',
+    releaseStatus: 'RC2 · PINNED BUILD',
     evidenceStatus: 'VERIFIED',
     scope: 'Build and artifact integrity',
     sourceCommit,

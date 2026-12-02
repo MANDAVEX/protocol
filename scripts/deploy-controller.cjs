@@ -9,7 +9,7 @@ const {
 const { contract, mock } = require('./compile-contract.cjs');
 const { candidateBuild, expectedRuntime, sha256 } = require('./guard-candidate.cjs');
 const { INDEPENDENT_BSC_ENDPOINTS, resolveBscRpc } = require('./bsc-rpc.cjs');
-const { matchesIndependentReview } = require('./verified-deployment.cjs');
+const { matchesIndependentReview, matchesLimitedRelease, matchesReleaseAuthorization } = require('./verified-deployment.cjs');
 
 const root = path.resolve(__dirname, '..');
 const releasePath = path.join(root, 'releases/mandavex-guard-rc2/release.json');
@@ -163,7 +163,7 @@ async function quote({ ceilingBnb, bnbUsd } = {}) {
   };
 }
 
-async function prepare({ ceilingBnb, bnbUsd, deployerAddress = process.env.DEPLOYER_ADDRESS } = {}) {
+async function prepare({ ceilingBnb, bnbUsd, deployerAddress = process.env.DEPLOYER_ADDRESS, authorization } = {}) {
   // Validate the ceiling before touching Git or RPC.
   const budget = checkedBudget(ceilingBnb, bnbUsd);
   if (!deployerAddress) throw new Error('Set DEPLOYER_ADDRESS to the founder-designated public deployment address.');
@@ -172,12 +172,20 @@ async function prepare({ ceilingBnb, bnbUsd, deployerAddress = process.env.DEPLO
   const { release, ...hashes } = assertCandidate();
   assertCleanRelease(release);
   const build = candidateBuild();
+  const sourceCommit = authorization?.sourceCommit ?? release.sourceCommit;
+  const limitedRelease = matchesLimitedRelease(authorization, sourceCommit);
+  if (limitedRelease) {
+    const frozenSource = execFileSync('git', ['show', `${sourceCommit}:contracts/src/MandavexGuard.sol`], { cwd: root });
+    if (sha256(frozenSource) !== build.sourceSha256) throw new Error('The frozen Git source differs from the pinned RC2 build.');
+  } else if (authorization && !matchesIndependentReview(authorization, release.sourceCommit)) {
+    throw new Error('The authorization does not cover this release checkpoint.');
+  }
   const { evidence, maxFee, gasLimit, gasPrice, nonce } = await readQuote(build, deployer);
   if (maxFee > budget.ceiling) throw new Error(`Quoted maximum ${evidence.maxFeeBnb} BNB exceeds the supplied ceiling.`);
   const observedAt = Date.now();
   return {
     stage: 'UNSIGNED DEPLOYMENT PREVIEW',
-    sourceCommit: release.sourceCommit,
+    sourceCommit,
     observedAtUtc: new Date(observedAt).toISOString(),
     expiresAtUtc: new Date(observedAt + QUOTE_TTL_MS).toISOString(),
     ...evidence, hashes, constructorArguments: [build.registry],
@@ -190,7 +198,8 @@ async function prepare({ ceilingBnb, bnbUsd, deployerAddress = process.env.DEPLO
       from: deployer, chainId: '0x38', type: '0x0', nonce: toQuantity(nonce),
       data: build.initCode, value: '0x0', gas: toQuantity(gasLimit), gasPrice: toQuantity(gasPrice),
     },
-    gates: 'Independent human review and founder approval in the wallet are required before signing or broadcasting.',
+    gates: 'Founder confirmation of this exact request is required in the wallet.',
+    ...(limitedRelease && { assurance: 'Founder-authorized public-artifact release. Independent human review pending.' }),
   };
 }
 
@@ -249,8 +258,8 @@ const sameHex = (a, b) => typeof a === 'string' && typeof b === 'string' && a.to
 const isHash = (value) => typeof value === 'string' && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(value);
 
 function assertApprovedPreview(preview, review, build) {
-  if (!preview || !matchesIndependentReview(review, preview.sourceCommit)) {
-    throw new Error('Activation verification requires the saved wallet preview and an independent review of its source checkpoint.');
+  if (!preview || !matchesReleaseAuthorization(review, preview.sourceCommit)) {
+    throw new Error('Activation verification requires the saved wallet preview and release authorization for its source checkpoint.');
   }
   if (preview.stage !== 'UNSIGNED DEPLOYMENT PREVIEW' || preview.chainId !== build.chainId ||
       !sameHex(preview.registry, build.registry) || !sameHex(preview.registryCodeHash, build.registryCodeHash) ||
@@ -376,21 +385,22 @@ async function main(argv = process.argv.slice(2)) {
   if (mode === 'quote') result = await quote(opts);
   else if (mode === 'prepare') result = await prepare(opts);
   else if (mode === 'wallet') {
-    const reviewFile = option(args, '--review-file');
-    const { release } = assertCandidate();
-    if (!reviewFile || !matchesIndependentReview(loadJson(reviewFile), release.sourceCommit)) {
-      throw new Error('Wallet preparation requires the founder’s record of the independent review of this exact checkpoint.');
+    const authorizationFile = option(args, '--authorization-file') ?? option(args, '--review-file');
+    if (!authorizationFile) throw new Error('Wallet preparation requires a release authorization or independent review file.');
+    const authorization = loadJson(authorizationFile);
+    if (!matchesReleaseAuthorization(authorization, authorization?.sourceCommit)) {
+      throw new Error('Wallet preparation requires a valid release authorization or independent review.');
     }
-    const intent = await prepare(opts);
+    const intent = await prepare({ ...opts, authorization });
     return require('./deployment-wallet.cjs').serve(intent);
   } else if (mode === 'local-deploy') result = await deployLocal(args[0]);
   else if (mode === 'verify') {
     const preview = option(args, '--preview');
-    const review = option(args, '--review-file');
-    if (!preview || !review) throw new Error('Supply --preview and --review-file for activation verification.');
+    const review = option(args, '--authorization-file') ?? option(args, '--review-file');
+    if (!preview || !review) throw new Error('Supply --preview and --authorization-file or --review-file for activation verification.');
     result = await verify(args[0], loadJson(preview), loadJson(review));
   } else {
-    throw new Error('Usage: deploy-controller.cjs quote|prepare|wallet --ceiling-bnb BNB --bnb-usd USD [--review-file PATH] | local-deploy [URL] | verify TX_HASH --preview PATH --review-file PATH');
+    throw new Error('Usage: deploy-controller.cjs quote|prepare|wallet --ceiling-bnb BNB --bnb-usd USD [--authorization-file PATH] | local-deploy [URL] | verify TX_HASH --preview PATH --authorization-file PATH');
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   return result;

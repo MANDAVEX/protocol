@@ -32,6 +32,7 @@ async function mount() {
       `Maximum fee: ${intent.maxFeeBnb} BNB (~$${intent.maxFeeUsdAtQuote})`,
       `Checkpoint: ${intent.sourceCommit}`,
       `Init code SHA-256: ${intent.hashes.initCodeHash}`,
+      ...(intent.assurance ? [intent.assurance] : []),
       `Expires: ${intent.expiresAtUtc}`,
     ].join('\n');
     const wallet = window.ethereum;

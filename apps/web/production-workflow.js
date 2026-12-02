@@ -334,16 +334,17 @@ function mountProductionWorkflow(config) {
     checked = requireWorkflowConfig(config);
   } catch {
     output.textContent = 'BLOCKED · Signing and execution open after a verified Guard is activated.';
-    mission.textContent = 'Production tasks await independent review and deployment.';
+    mission.textContent = 'Production tasks open after the Guard is deployed and verified.';
     if (config?.proofDeployments?.length) {
-      $('#guard-state').textContent = 'Reviewed Guard · read only';
+      $('#guard-state').textContent = 'Verified Guard · read only';
       mission.textContent = 'Existing receipts are available in Proof Explorer.';
     }
     return;
   }
 
-  $('#guard-state').textContent = 'Reviewed Guard active';
-  mission.textContent = 'BNB Smart Chain · ' + checked.guardAddress;
+  $('#guard-state').textContent = 'Verified Guard active';
+  mission.textContent = 'BNB Smart Chain · ' + checked.guardAddress +
+    (config.independentHumanReview === false ? ' · Public artifacts only. Independent human review pending.' : '');
   const guardLink = $('#guard-link');
   guardLink.href = 'https://bscscan.com/address/' + checked.guardAddress + '#code';
   guardLink.hidden = false;

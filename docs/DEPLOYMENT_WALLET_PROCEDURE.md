@@ -8,7 +8,7 @@ Use a founder-controlled EOA that supports a direct contract-creation request. F
 
 ## Prepare and inspect
 
-From the clean Ignition RC2 checkpoint named in the reviewer package. The Crown checkout is used for the website and activation commit.
+Use the clean Crown checkout with the frozen Ignition RC2 source checkpoint in the local Git object store. The controller verifies the frozen source against the rebuilt deployment.
 
 ```powershell
 npm ci
@@ -20,7 +20,7 @@ npm run deploy:control -- prepare --ceiling-bnb 0.001 --bnb-usd $bnBUsd
 
 Use a fresh [BNB/USD quote](https://www.binance.com/en/price/bnb). The command verifies the current network and Agent ID registry, estimates from the designated account, checks its balance and pending nonce, and computes the expected CREATE address. The default suggested budget is 0.001 BNB. If the quote needs more, review the amount and select a BNB ceiling worth at most USD 10 at a fresh quote. The controller enforces both the BNB maximum and the USD limit at the supplied rate. The wallet must show the same fees and values before approval.
 
-After a qualified independent human has reviewed the exact source and checkpoint and material findings are resolved, record the result locally in `out/ignition/independent-review.json`. Use the actual reviewer, checkpoint, SHA-256 and report reference. The controller checks the fields. The founder verifies the report and reviewer.
+For the founder-authorized limited release use `out/mainnet/rc2-release-authorization.json`. It records the frozen checkpoint, source and init code hashes, chain 56, public-artifact scope and forthcoming independent human review. The accompanying [technical assessment](RC2_TECHNICAL_REVIEW.md) records the current findings. If an independent human report is obtained, use actual reviewer details and the exact checkpoint, hash and report reference in an independent review record.
 
 ```json
 {
@@ -37,16 +37,16 @@ Refresh the quote and start the founder's loopback wallet page.
 
 ```powershell
 $bnBUsd = Read-Host 'Current USD price of 1 BNB'
-npm run deploy:control -- wallet --ceiling-bnb 0.001 --bnb-usd $bnBUsd --review-file out/ignition/independent-review.json
+npm run deploy:control -- wallet --ceiling-bnb 0.001 --bnb-usd $bnBUsd --authorization-file out/mainnet/rc2-release-authorization.json
 ```
 
 In the founder's regular browser with an injected wallet that supports direct contract creation, open the loopback URL printed by the terminal. Select BNB Smart Chain mainnet and the designated account. Click **Check my wallet**, inspect the request, check the acknowledgement and click **Open wallet approval**. Approve inside the wallet only if chain 56, sender, nonce, zero value, omitted recipient, exact init code, gas limit and gas price match the preview. The expected CREATE address depends on the pending nonce. If the wallet changes the request or the quote expires, decline it and generate a fresh preview. The BNB amount is exact for the legacy request and its USD equivalent is a market estimate.
 
-The local browser utility keeps a copy in Ignition at `out/ignition/deployment-preview.json`. If the wallet returns a transaction hash, run the corroborating verifier from Crown with that exact preview and independent review record.
+The local browser utility keeps a copy in Crown at `out/ignition/deployment-preview.json`. If the wallet returns a transaction hash, run the corroborating verifier from Crown with that exact preview and release authorization record.
 
 ```powershell
 $txHash = Read-Host 'Confirmed deployment transaction hash'
-npm run --silent deploy:control -- verify $txHash --preview ../MANDAVEX-Ignition-RC2/out/ignition/deployment-preview.json --review-file ../MANDAVEX-Ignition-RC2/out/ignition/independent-review.json
+npm run --silent deploy:control -- verify $txHash --preview out/ignition/deployment-preview.json --authorization-file out/mainnet/rc2-release-authorization.json
 ```
 
 The command checks the exact init code, sender, nonce, gas fields and creation address. Both RPC operators must report finality and agree on the canonical block, deployed bytecode, and immutable registry and chain. Save the output for the activation manifest. [BscScan and Pages activation procedure](BSC_SCAN_VERIFICATION.md)

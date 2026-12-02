@@ -5,6 +5,7 @@ const isAddress = (value) => typeof value === 'string' && /^0x[0-9a-f]{40}$/i.te
 const isHash = (value) => typeof value === 'string' && /^0x(?!0{64}$)[0-9a-f]{64}$/i.test(value);
 const isCommit = (value) => /^[0-9a-f]{40}$/i.test(value || '');
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
+const LIMITED_RELEASE_COMMIT = 'ab9011e9aaa5ac754a8af3596a33a0707c31c037';
 
 function matchesIndependentReview(review, sourceCommit) {
   return review?.status === 'VERIFIED' &&
@@ -12,6 +13,20 @@ function matchesIndependentReview(review, sourceCommit) {
     isCommit(sourceCommit) && typeof review.reviewer === 'string' && review.reviewer.trim().length > 0 &&
     review.materialFindingsResolved === true && typeof review.reportReference === 'string' &&
     review.reportReference.trim().length > 0;
+}
+
+function matchesLimitedRelease(authorization, sourceCommit) {
+  return authorization?.status === 'FOUNDER_AUTHORIZED_LIMITED_RELEASE' &&
+    same(sourceCommit, LIMITED_RELEASE_COMMIT) && same(authorization.sourceCommit, sourceCommit) &&
+    same(authorization.sourceSha256, pins.sourceSha256) &&
+    same(authorization.deploymentInitCodeSha256, pins.deploymentInitCodeSha256) &&
+    authorization.chainId === pins.chainId && authorization.scope === 'PUBLIC_NON_CUSTODIAL_ARTIFACTS' &&
+    authorization.independentHumanReview === 'NOT_OBTAINED' && authorization.unresolvedCriticalOrHigh === 0 &&
+    authorization.reportReference === 'docs/RC2_TECHNICAL_REVIEW.md';
+}
+
+function matchesReleaseAuthorization(record, sourceCommit) {
+  return matchesIndependentReview(record, sourceCommit) || matchesLimitedRelease(record, sourceCommit);
 }
 
 function matchesFinalizedCreation(manifest) {
@@ -38,14 +53,14 @@ function matchesFinalizedCreation(manifest) {
 }
 
 function isVerifiedDeployment(manifest) {
-  const { network, securityReview, bscScanVerification, guardSourceCommit } = manifest ?? {};
+  const { network, securityReview, releaseAuthorization, bscScanVerification, guardSourceCommit } = manifest ?? {};
   if (manifest?.status !== 'DEPLOYED' || network?.chainId !== pins.chainId ||
       !same(network?.agentIdRegistry, pins.registry) || !same(network?.agentIdRegistryCodeHash, pins.registryCodeHash) ||
       !isAddress(network?.mandavexGuard) || /^0x0{40}$/i.test(network.mandavexGuard) ||
       !isHash(manifest.deploymentTransaction) || !isHash(manifest.deploymentBlockHash) ||
       !Number.isSafeInteger(manifest.deploymentBlock) || manifest.deploymentBlock < 1 ||
       !same(manifest.guardSourceHash, pins.sourceSha256) ||
-      !matchesIndependentReview(securityReview, guardSourceCommit) ||
+      !(matchesIndependentReview(securityReview, guardSourceCommit) || matchesLimitedRelease(releaseAuthorization, guardSourceCommit)) ||
       bscScanVerification?.status !== 'VERIFIED' || !same(bscScanVerification.sourceSha256, pins.sourceSha256) ||
       !isHash(manifest.runtimeCodeHash) || !same(bscScanVerification.runtimeCodeHash, manifest.runtimeCodeHash) ||
       !same(bscScanVerification.address, network.mandavexGuard) ||
@@ -83,13 +98,14 @@ function productionConfig(manifest) {
     guardAddress: enabled ? manifest.network.mandavexGuard : null,
     runtimeCodeHash: enabled ? manifest.runtimeCodeHash : null,
     status: enabled ? 'VERIFIED_AND_ENABLED' : 'BLOCKED',
+    ...(enabled && { independentHumanReview: matchesIndependentReview(manifest.securityReview, manifest.guardSourceCommit) }),
     proofDeployments,
   };
 }
 
 function prepareActivation({ base, verification, review, explorer }) {
   if (!base?.network || !verification || !review || !explorer) {
-    throw new Error('Activation preparation requires the base manifest, finalized creation record, independent review and BscScan verification.');
+    throw new Error('Activation preparation requires the base manifest, finalized creation record, release authorization and BscScan verification.');
   }
   if (base.status === 'DEPLOYED' && !same(base.deploymentTransaction, verification.transactionHash)) {
     throw new Error('Preserve the current deployment in release history before activating a different Guard.');
@@ -107,7 +123,8 @@ function prepareActivation({ base, verification, review, explorer }) {
     deploymentBlock: verification.blockNumber,
     deploymentBlockHash: verification.blockHash,
     deploymentVerification: verification,
-    securityReview: review,
+    securityReview: matchesIndependentReview(review, verification.sourceCommit) ? review : null,
+    releaseAuthorization: matchesLimitedRelease(review, verification.sourceCommit) ? review : null,
     bscScanVerification: explorer,
     network: {
       ...base.network,
@@ -120,7 +137,7 @@ function prepareActivation({ base, verification, review, explorer }) {
     adminPermissions: 'The verified RC2 Guard has no owner, upgrade, pause or withdrawal role. Agent ID registry administration is external.',
   };
   if (!isVerifiedDeployment(manifest)) {
-    throw new Error('The finalized creation, independent review and BscScan verification must match the same pinned RC2 deployment.');
+    throw new Error('The finalized creation, release authorization and BscScan verification must match the same pinned RC2 deployment.');
   }
   return manifest;
 }
@@ -129,7 +146,7 @@ if (require.main === module) {
   try {
     const [verification, review, explorer, ...extra] = process.argv.slice(2);
     if (!verification || !review || !explorer || extra.length) {
-      throw new Error('Usage: node scripts/verified-deployment.cjs <finalized-creation.json> <independent-review.json> <bscscan-verification.json>');
+      throw new Error('Usage: node scripts/verified-deployment.cjs <finalized-creation.json> <release-authorization-or-review.json> <bscscan-verification.json>');
     }
     const { readFileSync } = require('node:fs');
     const read = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -143,4 +160,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isVerifiedDeployment, matchesIndependentReview, prepareActivation, productionConfig };
+module.exports = { isVerifiedDeployment, matchesIndependentReview, matchesLimitedRelease, matchesReleaseAuthorization, prepareActivation, productionConfig };
