@@ -7,7 +7,7 @@
 5. Apply the verified manifest, then activate the gateway with a TLS origin, protected private stage, authenticated enrollment pins and persistent SQLite volume. Do not host fixture routes. Verify public readiness, authorize a meaningful customer task and independently verify the final receipt and released bytes.
 6. Publish approved sources and CI evidence. Track real holder interactions on submitted contract addresses only. Preserve the RC2 deployment and evidence links.
 
-The Genesis contract is already deployed. The preview and wallet steps above document the historical deployment procedure and are only for a future deployment that has its own approval. For this release, continue below with the existing finalized transaction. Public gateway activation still requires the authorized Cloudflare hostname, origin and source evidence.
+The Genesis contract is already deployed. The preview and wallet steps above document the historical deployment procedure and are only for a future deployment that has its own approval. For this release, continue below with the existing finalized transaction. Public gateway activation still requires the authorized Cloudflare hostname and origin.
 Use the local founder interface after creating a fresh preview:
 
     npm run wallet:review
@@ -19,9 +19,9 @@ Open http://127.0.0.1:4183 in the Chrome profile with the dedicated MetaMask acc
 That writes var/finalized-deployment.json when both providers agree. Record the observed BscScan exact match as JSON with match, address, url, compiler, fullyQualifiedName, initCodeHash and runtimeCodeHash. Supply that file as the third argument to produce var/verified-production-manifest.json. Evaluate that manifest before activation.
 ## Genesis deployment already finalized
 
-The Genesis deployment is at 0x55EB75F88BDA8a5214a294F877188e2A5074d8E9. The funded wallet has already broadcast the exact creation transaction. The next step is source evidence and hosting activation.
+The Genesis deployment is at 0x55EB75F88BDA8a5214a294F877188e2A5074d8E9. The funded wallet has already broadcast the exact creation transaction. BscScan displays Exact Match, and its displayed creation and deployed bytecode match the frozen build and two BNB Chain providers. The reviewed activation input is `deployments/verified-mainnet.json`. Install it as `deployments/manifest.json` on the configured production origin and then run the hosting probe. [BscScan source](https://bscscan.com/address/0x55EB75F88BDA8a5214a294F877188e2A5074d8E9#code)
 
-With an authorized Etherscan V2 key available in the local ETHERSCAN_API_KEY environment variable, run:
+To independently repeat the explorer source check through the API, set an authorized Etherscan V2 key in the local ETHERSCAN_API_KEY environment variable and run from the frozen release package:
 
     node scripts/check-bscscan.cjs
     node scripts/verify-deployment.cjs 0x0cb26ca80e1e311b8def807aa5f17057b883b684093f40fea87f392bfd302b3c evidence/unsigned-deployment-snapshot.json var/bscscan-exact-source.json

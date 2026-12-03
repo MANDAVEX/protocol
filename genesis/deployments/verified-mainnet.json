@@ -1,0 +1,49 @@
+{
+  "name": "MANDAVEX Authority V2",
+  "protocolVersion": 2,
+  "status": "VERIFIED",
+  "chainId": 56,
+  "networkName": "BNB Smart Chain",
+  "contractAddress": "0x55EB75F88BDA8a5214a294F877188e2A5074d8E9",
+  "runtimeCodeHash": "0x957104a0c3aeb5679c86767d1cbc72d03d6c3c25938deb51d436235ed52fd20e",
+  "registryAddress": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
+  "registryCodeHash": "0xc4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace",
+  "securityReview": "Automated security evidence only",
+  "historical": [
+    {
+      "version": "RC2",
+      "chainId": 56,
+      "contractAddress": "0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2",
+      "runtimeCodeHash": "0x2db9e4a7995fb846ca68be3a3cb6902bab058ca637cf0039108bea8b44946d23",
+      "website": "https://mandavex.github.io/protocol/"
+    }
+  ],
+  "deploymentBlock": 137223827,
+  "deploymentBlockHash": "0xf73ebb42ce5c66407e2ec65f494bfc5799d836ce8be90cd74ed2385e7ba0f32c",
+  "actualFeeWei": "143351520000000",
+  "creationHash": "0x4ee941c2c654407405e9fc2d2ab7fbd73a5c2529c75e9c96a271dc99e2aab3dc",
+  "deploymentTransaction": "0x0cb26ca80e1e311b8def807aa5f17057b883b684093f40fea87f392bfd302b3c",
+  "initCodeHash": "0xe4c11781228aebe9ced320007c11bfd340bb195b5657e1e47499dc56565b6847",
+  "explorerMatch": "EXACT",
+  "deploymentRpcProviders": [
+    "https://bsc-rpc.publicnode.com",
+    "https://bsc-dataseed-public.bnbchain.org"
+  ],
+  "explorerUrl": "https://bscscan.com/address/0x55EB75F88BDA8a5214a294F877188e2A5074d8E9#code",
+  "explorerEvidence": {
+    "match": "EXACT",
+    "address": "0x55EB75F88BDA8a5214a294F877188e2A5074d8E9",
+    "url": "https://bscscan.com/address/0x55EB75F88BDA8a5214a294F877188e2A5074d8E9#code",
+    "compiler": "0.8.39+commit.ce47f2c8",
+    "fullyQualifiedName": "contracts/core/MandavexAuthorityV2.sol:MandavexAuthorityV2",
+    "initCodeHash": "0xe4c11781228aebe9ced320007c11bfd340bb195b5657e1e47499dc56565b6847",
+    "runtimeCodeHash": "0x957104a0c3aeb5679c86767d1cbc72d03d6c3c25938deb51d436235ed52fd20e",
+    "observedAtUtc": "2026-12-03T21:56:47.313Z",
+    "observation": "BscScan public Source tab visibly displayed Source Code Verified and Exact Match, MandavexAuthorityV2, 200 optimization runs and Cancun. The browser-derived hashes are compared against the original creation input and the runtime on both BNB endpoints.",
+    "creationSize": 12194,
+    "creationSha256": "b441794da3acc55db46cc0a0f4605d7a934a066146c909e51a815a188c3760de",
+    "runtimeSize": 10698,
+    "runtimeSha256": "b7c5994fb9106f59ec6c876f739782fe8982091936ced6aca1a42e2ba83d54d0",
+    "constructorArguments": "0x00000000000000000000000060b9262456de011f7d15a54cdd8c48baaa8b022f0000000000000000000000000000000000000000000000000000000000000038c4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace"
+  }
+}
