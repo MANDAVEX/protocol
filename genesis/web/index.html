@@ -32,10 +32,10 @@
       <div class="hero-copy">
         <p class="eyebrow">MANDAVEX AUTHORITY V2</p>
         <h1 id="hero-title">Authorize the work.<br><em>Verify the release.</em></h1>
-        <p class="intro">Assign a task, bind its artifact to a review policy, and verify who approved each action. Hybrid policies add a post-quantum check at the release gateway.</p>
+        <p class="intro">Give an identified agent permission to complete a task. Require review of the submitted work and check the resulting receipt yourself.</p>
         <div class="actions">
-          <a class="button primary" href="#workspace">Open workspace <span aria-hidden="true">↘</span></a>
-          <a class="text-link" href="#proofs">Verify a proof <span aria-hidden="true">→</span></a>
+          <a class="button primary" href="#workspace">Launch app <span aria-hidden="true">↘</span></a>
+          <a class="text-link" href="#protocol">Explore protocol <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <aside class="network-panel" aria-labelledby="network-title">
@@ -50,10 +50,19 @@
       </aside>
     </section>
 
+    <section class="section" id="protocol" aria-labelledby="protocol-title">
+      <div class="section-head"><div><h2 id="protocol-title">How it works</h2><p>Start with a wallet that already holds an Agent ID on BNB Smart Chain.</p></div></div>
+      <div class="stack">
+        <details class="panel"><summary>1. Verify an Agent ID</summary><p>Check the registered wallet before assigning work. <a class="text-link" href="#identity-title">Check an address</a></p></details>
+        <details class="panel"><summary>2. Set the task and review policy</summary><p>Choose an eligible contributor and decide who must approve the submitted artifact. The wallet shows the prepared transaction before it is sent.</p></details>
+        <details class="panel"><summary>3. Verify the outcome</summary><p>Look up a finalized task transaction and see which actions the verified contract recorded. <a class="text-link" href="#proofs">Open Proof Explorer</a></p></details>
+      </div>
+    </section>
+
     <section class="workspace section" id="workspace" aria-labelledby="workspace-title">
       <div class="section-head">
         <div><h2 id="workspace-title">Workspace</h2><p>Set the terms for a task and inspect the review state before authorizing release.</p></div>
-        <a class="text-link" href="#permissions">Manage permissions <span aria-hidden="true">↘</span></a>
+        <div class="actions"><button class="outline" id="workspace-mode" type="button" aria-pressed="false">Advanced mode</button></div>
       </div>
       <div class="workspace-grid">
         <article class="panel task-actions" aria-labelledby="task-title">
@@ -96,7 +105,7 @@
       </div>
     </section>
 
-    <section class="section" id="permissions" aria-labelledby="permission-title">
+    <section class="section" id="permissions" aria-labelledby="permission-title" hidden>
       <div class="section-head"><div><h2 id="permission-title">Permissions</h2><p>Delegate a narrowly scoped action to another eligible address.</p></div></div>
       <article class="panel" id="permission-panel">
         <p class="muted" id="permission-status" role="status">Reading supported authorization methods…</p>
@@ -183,6 +192,11 @@
       </article>
     </section>
 
+    <section class="section" id="security" aria-labelledby="security-title">
+      <div class="section-head"><div><h2 id="security-title">Security and deployment</h2><p>BNB Smart Chain enforces Agent ID, delegation scope and task review rules. Post-quantum signatures are verified by the hybrid gateway outside the chain. Security evidence comes from automated testing and technical review.</p></div></div>
+      <div class="actions"><a class="outline button" href="https://bscscan.com/address/0x55EB75F88BDA8a5214a294F877188e2A5074d8E9#code">Verified source</a><a class="text-link" href="https://github.com/MANDAVEX/protocol/security">Report a security issue</a></div>
+      <p id="adoption-status" class="muted" role="status"></p>
+    </section>
     <section class="section developer-row" id="developers" aria-labelledby="developers-title">
       <div><h2 id="developers-title">Developer resources</h2><p class="muted">Build against the deployed contract and the published wire formats.</p></div>
       <div class="actions">

@@ -9,6 +9,7 @@ const OPERATIONS = ['', 'Activate task', 'Submit artifact', 'Issue release ticke
 const WALLET_BUTTONS = ['task-preview', 'grant-preview'];
 const ZERO_HASH = '0x' + '0'.repeat(64);
 const ZERO_ADDRESS = '0x' + '0'.repeat(40);
+const PUBLIC_RPC = ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed-public.bnbchain.org'];
 const BLOCK_EVENTS = new Set(['TaskCreated', 'ContributorAssigned', 'TaskTransition', 'TaskReview', 'AuthorizationConsumed', 'AuthorizationRevoked', 'AuthorizationEpochChanged', 'ReleaseTicketIssued']);
 const model = { config: null, api: null, wallet: null, task: null, proof: null, gateway: null, pending: false };
 
@@ -110,6 +111,20 @@ function configured() {
 
 async function chainProvider(needSigner = false) {
   if (!configured()) throw new Error('A verified V2 deployment is required for this action.');
+  if (!needSigner && model.config.staticHosting) {
+    for (const url of PUBLIC_RPC) {
+      const provider = publicProvider(url);
+      try {
+        const [chain, code] = await Promise.all([
+          provider.send('eth_chainId', []), provider.getCode(model.config.contractAddress),
+        ]);
+        if (Number(chain) === 56 && ethers.keccak256(code) === model.config.runtimeCodeHash) {
+          return { provider, contract: new ethers.Contract(model.config.contractAddress, model.config.abi, provider) };
+        }
+      } catch { /* Try the other pinned endpoint. */ }
+    }
+    throw new Error('No public provider could confirm the deployed authority.');
+  }
   if (!window.ethereum || !window.ethers) throw new Error('Open this workspace in a browser with an EVM wallet.');
   const chain = Number(BigInt(await window.ethereum.request({ method: 'eth_chainId' })));
   if (chain !== model.config.chainId) throw new Error('Select ' + model.config.networkName + ' (chain ' + model.config.chainId + ') in your wallet.');
@@ -129,11 +144,47 @@ async function chainProvider(needSigner = false) {
   return { provider, contract, signer: await provider.getSigner(active), actor: ethers.getAddress(active) };
 }
 
+function publicProvider(url) {
+  const request = new ethers.FetchRequest(url);
+  request.timeout = 9000;
+  return new ethers.JsonRpcProvider(request, 56, { staticNetwork: true, batchMaxCount: 1 });
+}
+
+async function publicIdentity(address) {
+  const providers = PUBLIC_RPC.map(publicProvider);
+  try {
+    const heads = await Promise.all(providers.map(async (provider) => {
+      const [chain, head] = await Promise.all([
+        provider.send('eth_chainId', []), provider.send('eth_getBlockByNumber', ['finalized', false]),
+      ]);
+      if (Number(chain) !== 56 || !head?.number) throw new Error('Finalized BNB Chain unavailable.');
+      return Number(head.number);
+    }));
+    const block = Math.min(...heads);
+    const tag = ethers.toQuantity(block);
+    const observed = await Promise.all(providers.map(async (provider) => {
+      const registry = new ethers.Contract(model.config.registryAddress, ['function balanceOf(address) view returns (uint256)'], provider);
+      const [anchor, code, balance] = await Promise.all([
+        provider.send('eth_getBlockByNumber', [tag, false]), provider.getCode(registry.target, tag),
+        registry.balanceOf(address, { blockTag: tag }),
+      ]);
+      if (!ethers.isHexString(anchor?.hash, 32) || ethers.keccak256(code) !== model.config.registryCodeHash ||
+          Math.abs(Date.now() / 1000 - Number(anchor.timestamp)) > 120) throw new Error('Registry or finalized block verification failed.');
+      return { hash: anchor.hash, balance };
+    }));
+    if (observed[0].hash !== observed[1].hash || observed[0].balance !== observed[1].balance) {
+      throw new Error('Public providers disagreed on Agent ID.');
+    }
+    return { agentId: observed[0].balance > 0n, block };
+  } finally { for (const provider of providers) provider.destroy(); }
+}
+
 function applyWalletState() {
   const capable = configured() && Boolean(window.ethereum);
+  const readable = configured() && (capable || model.config.staticHosting);
   $('wallet-connect').disabled = !capable || model.pending;
-  $('inspect-task').disabled = !capable || !functionExists('inspectTask');
-  $('proof-check').disabled = !capable;
+  $('inspect-task').disabled = !readable || !functionExists('inspectTask');
+  $('proof-check').disabled = !readable;
   $('identity-check').disabled = !window.ethers || !model.config;
   $('task-action').disabled = !model.api;
   $('wallet-connect').firstChild.textContent = model.wallet ? shorten(model.wallet) + ' ' : 'Connect wallet ';
@@ -298,7 +349,7 @@ const TASK_ACTIONS = {
       { name: 'localId', label: 'Owner’s task reference', value: ethers.hexlify(ethers.randomBytes(32)), maxLength: 66, parse: (v) => hash(v, 'Owner’s task reference') },
       inputArtifact(undefined, 'specification'),
       { name: 'deadline', label: 'Task deadline', type: 'datetime-local', value: dateInput(24 * 60), parse: timestamp },
-      { name: 'profile', label: 'Review policy', options: choices(PROFILES), parse: (v) => uint(v, 'Review policy') },
+      { name: 'profile', label: 'Review policy', options: choices(model.config?.staticHosting ? PROFILES.slice(0, 3) : PROFILES), parse: (v) => uint(v, 'Review policy') },
       inputReviewer('reviewer', 'Designated reviewer'),
       inputReviewer('secondReviewer', 'Second designated reviewer'),
     ],
@@ -470,6 +521,12 @@ $('identity-form').addEventListener('submit', (event) => {
   work('identity-feedback', async () => {
     const address = addressed($('identity-address').value, 'Public wallet address');
     notice('identity-feedback', 'Checking the registry.');
+    if (model.config.staticHosting) {
+      const { agentId, block } = await publicIdentity(address);
+      notice('identity-feedback', (agentId ? 'Agent ID held' : 'No Agent ID found') +
+        ' · finalized block ' + block.toLocaleString(), agentId ? 'success' : '');
+      return;
+    }
     try {
       const observation = await request('api/identity?address=' + encodeURIComponent(address));
       if (typeof observation.agentId !== 'boolean' || Number(observation.chainId) !== model.config.chainId ||
@@ -834,6 +891,10 @@ $('gateway-form').addEventListener('submit', (event) => {
 
 async function configureGateway() {
   try {
+    if (model.config?.staticHosting) {
+      notice('gateway-status', 'Hybrid release is unavailable here. Classical on-chain actions are available.');
+      return;
+    }
     model.gateway = await request('api/gateway');
     if (!model.gateway.enabled) {
       notice('gateway-status', 'The gateway is unavailable for this deployment.');
@@ -867,7 +928,15 @@ function displayDeployment(label, variant) {
 async function initialize() {
   try {
     if (!window.ethers) throw new Error('The local wallet library could not be loaded.');
-    const raw = await request('api/config');
+    let raw;
+    try { raw = await request('api/config'); }
+    catch {
+      raw = await request('deployment.json');
+      if (raw.staticHosting !== true || raw.status !== 'VERIFIED' || raw.explorerMatch !== 'EXACT' ||
+          raw.chainId !== 56 || !ethers.isHexString(raw.registryCodeHash, 32)) {
+        throw new Error('The static production configuration could not be verified.');
+      }
+    }
     const chainId = Number(raw.chainId);
     if (!Number.isSafeInteger(chainId) || chainId <= 0) throw new Error('The deployment network is invalid.');
     const address = raw.contractAddress ? ethers.getAddress(raw.contractAddress) : null;
@@ -875,6 +944,7 @@ async function initialize() {
       chainId, networkName: raw.networkName ?? NETWORKS[chainId] ?? 'Chain ' + chainId,
       contractAddress: address, deployed: raw.deployed === true && address && address !== ZERO_ADDRESS, fixture: raw.fixture === true || chainId === 31337,
       abi: raw.abi, runtimeCodeHash: raw.runtimeCodeHash, registryAddress: raw.registryAddress,
+      registryCodeHash: raw.registryCodeHash, staticHosting: raw.staticHosting === true,
     };
     model.api = new ethers.Interface(model.config.abi);
     $('download-abi').disabled = false;
@@ -901,7 +971,24 @@ async function initialize() {
   } finally { applyWalletState(); }
 }
 $('download-abi').addEventListener('click', () => exportJson('mandavex-authority-v2-abi.json', model.config.abi));
-Promise.all([initialize(), configureGateway()]);
+$('workspace-mode')?.addEventListener('click', (event) => {
+  const advanced = $('permissions').hidden;
+  $('permissions').hidden = !advanced;
+  event.currentTarget.setAttribute('aria-pressed', String(advanced));
+  event.currentTarget.textContent = advanced ? 'Essential mode' : 'Advanced mode';
+  if (advanced) $('permissions').scrollIntoView({ block: 'start' });
+});
+initialize().then(async () => {
+  await configureGateway();
+  if (!model.config?.staticHosting) return;
+  try {
+    const data = await request('adoption.json');
+    if (data.chainId !== model.config.chainId || addressed(data.contractAddress, 'Adoption contract') !== model.config.contractAddress ||
+        !Number.isSafeInteger(data.toBlock) || !Number.isSafeInteger(data.confirmedUniqueHolderAddresses)) throw new Error('Invalid adoption report');
+    $('adoption-status').textContent = data.confirmedUniqueHolderAddresses.toLocaleString() +
+      ' Agent ID holder addresses confirmed through finalized block ' + data.toBlock.toLocaleString() + '.';
+  } catch { $('adoption-status').textContent = 'Adoption report unavailable.'; }
+});
 
 
 $('gateway-key-form').addEventListener('submit', (event) => {

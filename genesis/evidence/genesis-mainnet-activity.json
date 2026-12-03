@@ -6,10 +6,10 @@
   "runtimeCodeHash": "0x957104a0c3aeb5679c86767d1cbc72d03d6c3c25938deb51d436235ed52fd20e",
   "registryAddress": "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",
   "fromBlock": 137223827,
-  "toBlock": 137263611,
-  "finalizedBlockHash": "0xccfee3990ca72ba6dc35a5475e5944dc69e794a1005f9330cdae5aa88c47a1cb",
-  "finalizedBlockTime": "2026-12-03T21:47:19.000Z",
-  "scannedPages": 20,
+  "toBlock": 137275104,
+  "finalizedBlockHash": "0x9c07a8769113a51703a062ba34bde32757e68630415ff23c629e2a1e02efa67b",
+  "finalizedBlockTime": "2026-12-03T23:13:32.000Z",
+  "scannedPages": 26,
   "sources": {
     "logDiscovery": "bsc-rpc.publicnode.com",
     "canonicalAndIdentityChecks": [
