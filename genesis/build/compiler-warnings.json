@@ -1,0 +1,67 @@
+[
+  {
+    "component": "general",
+    "errorCode": "6335",
+    "formattedMessage": "Warning: \"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.\n   --> @openzeppelin/contracts/utils/cryptography/ECDSA.sol:125:29:\n    |\n125 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, signature);\n    |                             ^^^^^^^^^^^^^^^^^^\n\n",
+    "message": "\"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.",
+    "severity": "warning",
+    "sourceLocation": {
+      "end": 5411,
+      "file": "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
+      "start": 5393
+    },
+    "type": "Warning"
+  },
+  {
+    "component": "general",
+    "errorCode": "6335",
+    "formattedMessage": "Warning: \"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.\n   --> @openzeppelin/contracts/utils/cryptography/ECDSA.sol:134:29:\n    |\n134 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecoverCalldata(hash, signature);\n    |                             ^^^^^^^^^^^^^^^^^^\n\n",
+    "message": "\"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.",
+    "severity": "warning",
+    "sourceLocation": {
+      "end": 5766,
+      "file": "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
+      "start": 5748
+    },
+    "type": "Warning"
+  },
+  {
+    "component": "general",
+    "errorCode": "6335",
+    "formattedMessage": "Warning: \"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.\n   --> @openzeppelin/contracts/utils/cryptography/ECDSA.sol:161:29:\n    |\n161 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, r, vs);\n    |                             ^^^^^^^^^^^^^^^^^^\n\n",
+    "message": "\"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.",
+    "severity": "warning",
+    "sourceLocation": {
+      "end": 6877,
+      "file": "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
+      "start": 6859
+    },
+    "type": "Warning"
+  },
+  {
+    "component": "general",
+    "errorCode": "6335",
+    "formattedMessage": "Warning: \"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.\n   --> @openzeppelin/contracts/utils/cryptography/ECDSA.sol:203:29:\n    |\n203 |         (address recovered, RecoverError error, bytes32 errorArg) = tryRecover(hash, v, r, s);\n    |                             ^^^^^^^^^^^^^^^^^^\n\n",
+    "message": "\"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.",
+    "severity": "warning",
+    "sourceLocation": {
+      "end": 8955,
+      "file": "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
+      "start": 8937
+    },
+    "type": "Warning"
+  },
+  {
+    "component": "general",
+    "errorCode": "6335",
+    "formattedMessage": "Warning: \"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.\n   --> @openzeppelin/contracts/utils/cryptography/ECDSA.sol:273:26:\n    |\n273 |     function _throwError(RecoverError error, bytes32 errorArg) private pure {\n    |                          ^^^^^^^^^^^^^^^^^^\n\n",
+    "message": "\"error\" will be promoted to keyword in the future and will not be allowed as an identifier anymore.",
+    "severity": "warning",
+    "sourceLocation": {
+      "end": 11656,
+      "file": "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
+      "start": 11638
+    },
+    "type": "Warning"
+  }
+]

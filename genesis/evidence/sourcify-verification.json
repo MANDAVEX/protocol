@@ -1,0 +1,13 @@
+{
+  "verificationId": "e4f94c43-a989-4b42-8615-f96a519952cd",
+  "contract": {
+    "match": "exact_match",
+    "creationMatch": "exact_match",
+    "runtimeMatch": "exact_match",
+    "chainId": "56",
+    "address": "0x55EB75F88BDA8a5214a294F877188e2A5074d8E9",
+    "verifiedAt": "2026-12-03T16:53:07Z",
+    "matchId": "60657622"
+  },
+  "externalVerifications": {}
+}

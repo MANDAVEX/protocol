@@ -1,0 +1,2 @@
+contracts/**/*.sol text eol=lf
+build/*.json text eol=lf

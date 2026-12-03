@@ -1,0 +1,45 @@
+{
+  "scope": "Hardhat EVM and configured gateway; simulated wallet transport and local identity fixtures",
+  "evidence": [
+    {
+      "check": "responsive",
+      "name": "mobile",
+      "width": 390,
+      "horizontalOverflow": false
+    },
+    {
+      "check": "responsive",
+      "name": "small mobile",
+      "width": 320,
+      "horizontalOverflow": false
+    },
+    {
+      "check": "responsive",
+      "name": "tablet",
+      "width": 768,
+      "horizontalOverflow": false
+    },
+    {
+      "check": "responsive",
+      "name": "desktop",
+      "width": 1440,
+      "horizontalOverflow": false
+    },
+    {
+      "check": "authorized collaboration",
+      "taskId": "0x9a252d8b5c5984b1bbd3d962cacaed402acfe65d79c47f661d45bb134770f018",
+      "receipt": "0x3be39d9dbb03bc0fa48c379cac1f84dfce3532b2a21dda2bc30dd1d417b11985",
+      "contract": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+      "transactions": 5,
+      "signatures": 1
+    },
+    {
+      "check": "hybrid authorization and protected download",
+      "taskId": "0x9a252d8b5c5984b1bbd3d962cacaed402acfe65d79c47f661d45bb134770f018",
+      "artifact": "0x4156c876ec3327d53c91267d1dc2baa8ef8f28849f214adf04665a6b7efc42e3",
+      "bytes": 58,
+      "rejectedInvalidPostQuantum": true,
+      "retrievedPassport": true
+    }
+  ]
+}

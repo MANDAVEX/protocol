@@ -1,0 +1,26 @@
+
+> @mandavex/genesis@2.0.0 test
+> node --test --test-concurrency=1 test/*.test.cjs gateway/*.test.cjs
+
+✔ initial enrollment needs two signatures and an independently authenticated key pin (3772.961ms)
+✔ real bytes become readable only after accepted task observation and hybrid authorization (3338.2724ms)
+✔ substitution, expiry, foreign domains and unexpected observation block publication (6234.2351ms)
+✔ durable release idempotence and nonce prevent duplicate work across ledger connections (5822.0543ms)
+✔ rotation requires old and new PQ proofs and disables old release signatures (7521.2168ms)
+✔ revocation that wins the chain-read race prevents release and cannot use a classical reset (5960.1323ms)
+✔ a different accepted task with the same digest cannot publish bytes from the original staging namespace (4709.891ms)
+✔ identity pins, wrong chain, holder loss, registry revert and malformed return fail closed (3613.9311ms)
+✔ namespace, EIP-712 scopes, time windows and all nonce invalidation paths (2144.1528ms)
+✔ bound ERC-1271 works and malformed magic/no return are rejected (929.4966ms)
+✔ two distinct reviewers enforce exact revisions and preserve terminal states (1153.9363ms)
+✔ classical release tickets enforce two-use budget and unique operation IDs (960.5793ms)
+GENESIS_FIXTURE_GAS {"deploy":2389145,"createTask":174981,"assignContributor":74217,"activateTask":48560,"revokeAuthorization":49131,"invalidateAuthorizations":45488,"execute":140443,"submitArtifact":70171,"reviewArtifact":63530}
+✔ hybrid task reaches reviewed state via real EVM and requires both signatures for actual HTTP artifact access (4374.6607ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51896.639

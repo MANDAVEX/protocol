@@ -1,0 +1,32 @@
+{
+  "name": "MANDAVEX Authority V2",
+  "protocolVersion": 2,
+  "status": "DEPLOYED_PENDING_EXACT_SOURCE",
+  "chainId": 56,
+  "networkName": "BNB Smart Chain",
+  "contractAddress": "0x55EB75F88BDA8a5214a294F877188e2A5074d8E9",
+  "runtimeCodeHash": "0x957104a0c3aeb5679c86767d1cbc72d03d6c3c25938deb51d436235ed52fd20e",
+  "registryAddress": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
+  "registryCodeHash": "0xc4006e6e6ffaaf6996116617392beabe4f5f0a0795841322f91c2ceac34d6ace",
+  "securityReview": "Automated security evidence only",
+  "historical": [
+    {
+      "version": "RC2",
+      "chainId": 56,
+      "contractAddress": "0x1C2eE03C2F316916354beB4ceb3898daa81b8Dc2",
+      "runtimeCodeHash": "0x2db9e4a7995fb846ca68be3a3cb6902bab058ca637cf0039108bea8b44946d23",
+      "website": "https://mandavex.github.io/protocol/"
+    }
+  ],
+  "deploymentBlock": 137223827,
+  "deploymentBlockHash": "0xf73ebb42ce5c66407e2ec65f494bfc5799d836ce8be90cd74ed2385e7ba0f32c",
+  "actualFeeWei": "143351520000000",
+  "creationHash": "0x4ee941c2c654407405e9fc2d2ab7fbd73a5c2529c75e9c96a271dc99e2aab3dc",
+  "deploymentTransaction": "0x0cb26ca80e1e311b8def807aa5f17057b883b684093f40fea87f392bfd302b3c",
+  "initCodeHash": "0xe4c11781228aebe9ced320007c11bfd340bb195b5657e1e47499dc56565b6847",
+  "explorerMatch": null,
+  "deploymentRpcProviders": [
+    "https://bsc-rpc.publicnode.com",
+    "https://bsc-dataseed-public.bnbchain.org"
+  ]
+}

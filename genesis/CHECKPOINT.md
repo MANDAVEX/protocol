@@ -1,0 +1,5 @@
+# Genesis checkpoint
+
+Genesis Authority V2 was finalized on BNB Smart Chain at 0x55EB75F88BDA8a5214a294F877188e2A5074d8E9 in transaction 0x0cb26ca80e1e311b8def807aa5f17057b883b684093f40fea87f392bfd302b3c, block 137223827. Two providers verified the exact reviewed creation data, configured Agent ID registry, runtime and fee. Sourcify verified exact creation and runtime source. BscScan exact match and hosted activation remain pending. The manifest keeps the transaction interface disabled until explorer verification. RC2 remains available as its separate historical release.
+
+Local security and browser evidence is under evidence/. Thirteen automated tests passed. Four responsive browser widths passed the actual fixture collaboration and hybrid protected download. Independent review used an AI-assisted pass and test evidence, with no claim of a human audit.

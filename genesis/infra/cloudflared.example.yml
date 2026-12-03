@@ -1,0 +1,8 @@
+# Substitute the explicitly approved tunnel UUID, credential-file path and DNS hostname.
+# Keep the credential file outside this repository and preserve the original Host header.
+tunnel: REPLACE_WITH_APPROVED_TUNNEL_UUID
+credentials-file: REPLACE_WITH_LOCAL_TUNNEL_CREDENTIAL_PATH
+ingress:
+  - hostname: genesis.example.invalid
+    service: http://127.0.0.1:4182
+  - service: http_status:404
