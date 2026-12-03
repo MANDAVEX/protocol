@@ -7,7 +7,7 @@
 5. Apply the verified manifest, then activate the gateway with a TLS origin, protected private stage, authenticated enrollment pins and persistent SQLite volume. Do not host fixture routes. Verify public readiness, authorize a meaningful customer task and independently verify the final receipt and released bytes.
 6. Publish approved sources and CI evidence. Track real holder interactions on submitted contract addresses only. Preserve the RC2 deployment and evidence links.
 
-Cloudflare Tunnel configuration is an example for a project hostname. Use Cloudflare origin TLS and rate rules appropriate to the actual service. No Cloudflare tunnel, public V2 deployment or production wallet transaction is claimed by this package.
+The Genesis contract is already deployed. The preview and wallet steps above document the historical deployment procedure and are only for a future deployment that has its own approval. For this release, continue below with the existing finalized transaction. Public gateway activation still requires the authorized Cloudflare hostname, origin and source evidence.
 Use the local founder interface after creating a fresh preview:
 
     npm run wallet:review
