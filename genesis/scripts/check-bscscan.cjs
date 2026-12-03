@@ -1,6 +1,6 @@
-const { readFileSync, writeFileSync } = require('node:fs');
-const { resolve } = require('node:path');
-const { getAddress } = require('ethers');
+const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { dirname, resolve } = require('node:path');
+const { AbiCoder, concat, getAddress, keccak256 } = require('ethers');
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
 const stable = (value) => value && typeof value === 'object' && !Array.isArray(value)
@@ -11,13 +11,16 @@ const same = (a,b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 function verifyExplorerSource(result, deployment, artifact, expected) {
   const version = result?.CompilerVersion?.replace(/^v/, '');
   const fullyQualified = artifact.fullyQualifiedName.split(':');
-  const expectedConstructor = deployment.constructorArguments ?? deployment.verification?.constructor;
+  const expectedConstructor = AbiCoder.defaultAbiCoder().encode(
+    ['address', 'uint256', 'bytes32'],
+    [deployment.registryAddress, deployment.chainId, deployment.registryCodeHash],
+  );
   if (typeof result?.SourceCode !== 'string' || !result.SourceCode.trim() ||
       (result.SimilarMatch && !/^0x0{40}$/i.test(result.SimilarMatch)) || result.Proxy !== '0' ||
       result.ContractName !== fullyQualified[1] || version !== artifact.compiler ||
       (result.ContractFileName && result.ContractFileName !== fullyQualified[0]) ||
-      typeof expectedConstructor !== 'string' ||
-      result.ConstructorArguments?.replace(/^0x/i,'').toLowerCase() !== expectedConstructor.replace(/^0x/i,'').toLowerCase()) {
+      keccak256(concat([artifact.creation, expectedConstructor])) !== deployment.initCodeHash ||
+      result.ConstructorArguments?.replace(/^0x/i,'').toLowerCase() !== expectedConstructor.slice(2).toLowerCase()) {
     throw new Error('BscScan did not return an exact independent source record for the pinned deployment');
   }
   let source = result.SourceCode.trim();
@@ -39,7 +42,6 @@ async function main() {
   if (!apiKey) throw new Error('An authorized Etherscan V2 key is required for the official BscScan API check');
   const root = resolve(__dirname, '..');
   const manifest = read(resolve(root,'deployments/manifest.json'));
-  const preview = read(resolve(root,'evidence/unsigned-deployment-snapshot.json'));
   const artifact = read(resolve(root,'build/authority.json'));
   const input = read(resolve(root,'build/standard-input.json'));
   const address = getAddress(manifest.contractAddress);
@@ -54,10 +56,11 @@ async function main() {
   if (data.status !== '1' || !Array.isArray(data.result) || data.result.length !== 1) {
     throw new Error('The explorer did not return a verified source record using the configured credential');
   }
-  const result = verifyExplorerSource(data.result[0],{...manifest,verification:preview.verification},artifact,input);
+  const result = verifyExplorerSource(data.result[0],manifest,artifact,input);
   result.observedAtUtc = new Date().toISOString();
   result.observation = 'Etherscan V2 getsourcecode, chain 56; exact source and constructor compared';
   const output = resolve(root,'var/bscscan-exact-source.json');
+  mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output,JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result,null,2));
 }
