@@ -3,6 +3,7 @@ const { createPrivateKey, sign } = require('node:crypto');
 const { getAddress } = require('ethers');
 const { authorization, encodeCall, verifyReceipt, finalizeBinanceSignature } = require('./sdk/index.cjs');
 const { gatewayTypedData, pqMessage, verifyReleasePassport } = require('./gateway/hybrid.cjs');
+const { BSC_RPC, observeHistoricalRelease } = require('./chain.cjs');
 
 const json = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 async function main([operation, ...args]) {
@@ -30,10 +31,23 @@ async function main([operation, ...args]) {
       if (key.asymmetricKeyType !== 'slh-dsa-sha2-128s') throw new Error('The key must be SLH-DSA-SHA2-128s');
       return { signature: sign(null, pqMessage(kind, domain, message), key).toString('base64') };
     }
+    case 'verify-online': {
+      const [passportFile, trustFile, artifactFile, manifestFile = './deployments/manifest.json'] = args;
+      const passport = json(passportFile);
+      const trust = json(trustFile);
+      const artifactBytes = artifactFile && readFileSync(artifactFile);
+      const pins = { domain: trust.domain, pinnedFingerprint: trust.pinnedFingerprint, keyHistory: trust.keyHistory,
+        initialFingerprint: trust.initialFingerprint, artifactBytes };
+      verifyReleasePassport(passport, pins);
+      const configured = process.env.MANDAVEX_ARCHIVE_RPC_URLS?.split(',').map((url) => url.trim());
+      if (configured?.some((url) => new URL(url).protocol !== 'https:')) throw new Error('Archive RPCs must use HTTPS');
+      const canonicalObservation = await observeHistoricalRelease(json(manifestFile), passport, configured ?? BSC_RPC);
+      return verifyReleasePassport(passport, { ...pins, canonicalObservation });
+    }
     case 'verify':
       return verifyReleasePassport(json(args[0]), { ...json(args[1]), artifactBytes: args[2] && readFileSync(args[2]) });
     default:
-      throw new Error('Commands: prepare-mandate, finalize-baw, prepare-call, verify-chain, prepare-hybrid, sign-pq, verify');
+      throw new Error('Commands: prepare-mandate, finalize-baw, prepare-call, verify-chain, prepare-hybrid, sign-pq, verify, verify-online');
   }
 }
 if (require.main === module) main(process.argv.slice(2)).then((value) =>

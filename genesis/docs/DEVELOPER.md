@@ -34,3 +34,8 @@ The server uses same-origin JSON POST and enforces signed authority in the gatew
 | GET /release/0xTask/revision | Download of published bytes |
 
 A private operator stages an artifact at `<stage>/<task-id-without-0x>/<revision>-<sha256-without-0x>.bin`. The routing layer never accepts a caller-supplied pathname or URL. The stage directory must be outside the served web tree and readable only by the authorized process and operator. Use test keys for fixtures. Manage actual PQ keys in holder-controlled storage. The gateway receives only public keys and signatures.
+## Verify a release at its original chain block
+
+    node cli.cjs verify-online passport.json independently-pinned-trust.json artifact.bin
+
+The command checks the wallet and post-quantum signatures and artifact bytes, then retrieves the canonical finalized block, accepted task, pinned contract and registry bytecodes and historic Agent ID balances from two distinct RPC hosts. Present-day identity is irrelevant to this historical check. Historical state availability depends on the providers. An operator may configure two HTTPS archive RPC URLs in MANDAVEX_ARCHIVE_RPC_URLS, separated by commas. An unavailable or disagreeing archive leaves the historical result unverified.

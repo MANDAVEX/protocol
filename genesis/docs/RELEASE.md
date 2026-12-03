@@ -17,3 +17,13 @@ Open http://127.0.0.1:4183 in the Chrome profile with the dedicated MetaMask acc
     node scripts/verify-deployment.cjs 0xTRANSACTION var/unsigned-deployment.json
 
 That writes var/finalized-deployment.json when both providers agree. Record the observed BscScan exact match as JSON with match, address, url, compiler, fullyQualifiedName, initCodeHash and runtimeCodeHash. Supply that file as the third argument to produce var/verified-production-manifest.json. Evaluate that manifest before activation.
+## Genesis deployment already finalized
+
+The Genesis deployment is at 0x55EB75F88BDA8a5214a294F877188e2A5074d8E9. The funded wallet has already broadcast the exact creation transaction. The next step is source evidence and hosting activation.
+
+With an authorized Etherscan V2 key available in the local ETHERSCAN_API_KEY environment variable, run:
+
+    node scripts/check-bscscan.cjs
+    node scripts/verify-deployment.cjs 0x0cb26ca80e1e311b8def807aa5f17057b883b684093f40fea87f392bfd302b3c evidence/unsigned-deployment-snapshot.json var/bscscan-exact-source.json
+
+The source check compares the independent BscScan response with the exact files, compiler settings, contract identity and constructor from the deployment. A similar match, missing credential, transport error or partial response keeps the activation state pending. The deployment verifier checks the finalized transaction and matching runtime and Agent ID configuration from two BNB Chain providers before writing the activation manifest.

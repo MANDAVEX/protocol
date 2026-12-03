@@ -1,4 +1,4 @@
-const { AbiCoder, Interface, getAddress, keccak256, toQuantity } = require('ethers');
+const { Interface, getAddress, keccak256, toQuantity } = require('ethers');
 
 const BSC_RPC = ['https://bsc-rpc.publicnode.com', 'https://bsc-dataseed-public.bnbchain.org'];
 const registry = new Interface(['function balanceOf(address) view returns(uint256)']);
@@ -60,30 +60,63 @@ async function checkIdentity(manifest, address, endpoints = BSC_RPC) {
   return { address: holder, registry: manifest.registryAddress, chainId: manifest.chainId, balance: observed.value,
     blockNumber: observed.blockNumber, blockHash: observed.blockHash, agentId: BigInt(observed.value) > 0n };
 }
+function releaseTarget(manifest, taskId, principal) {
+  const owner = getAddress(principal);
+  if (!validHash(taskId) || !validHash(manifest.runtimeCodeHash) ||
+      !['VERIFIED', 'DEPLOYED_PENDING_EXACT_SOURCE'].includes(manifest.status) ||
+      manifest.chainId !== 56 || !manifest.contractAddress) throw new Error('Invalid Genesis deployment or task');
+  return { owner, taskId: taskId.toLowerCase(), contract: getAddress(manifest.contractAddress) };
+}
+
+async function acceptedTaskAt(manifest, endpoint, tag, { owner, taskId, contract }) {
+  const [code, state, agentId, registryCode] = await Promise.all([
+    rpc(endpoint, 'eth_getCode', [contract, tag]),
+    rpc(endpoint, 'eth_call', [{ to: contract, data: gateAbi.encodeFunctionData('releaseState', [taskId]) }, tag]),
+    rpc(endpoint, 'eth_call', [{ to: contract, data: gateAbi.encodeFunctionData('agentId') }, tag]),
+    rpc(endpoint, 'eth_getCode', [manifest.registryAddress, tag]),
+  ]);
+  if (keccak256(code) !== manifest.runtimeCodeHash || keccak256(registryCode) !== manifest.registryCodeHash ||
+      !equal(gateAbi.decodeFunctionResult('agentId', agentId)[0], manifest.registryAddress)) throw new Error('Authority or registry pin failed');
+  const result = gateAbi.decodeFunctionResult('releaseState', state);
+  if (result.owner !== owner || Number(result.state) !== 6 || Number(result.profile) !== 3) throw new Error('Task has no accepted hybrid release');
+  const balances = await Promise.all([owner, result.contributor].map((address) =>
+    rpc(endpoint, 'eth_call', [{ to: manifest.registryAddress, data: registry.encodeFunctionData('balanceOf', [address]) }, tag])));
+  if (balances.some((balance) => !validHash(balance) || BigInt(balance) === 0n)) throw new Error('Agent ID required at observation block');
+  return { taskId, chainId: 56, contract, owner, contributor: result.contributor, artifact: result.artifact,
+    revision: Number(result.revision), profile: 3, state: 6,
+    agentIdBalances: balances.map((balance) => BigInt(balance).toString()), identityVerified: true };
+}
+
 function releaseObserver(manifest, endpoints = BSC_RPC) {
   return async ({ taskId, principal }) => {
-    const owner = getAddress(principal);
-    if (!validHash(taskId) || !validHash(manifest.runtimeCodeHash) || manifest.status !== 'VERIFIED' ||
-        manifest.chainId !== 56 || !manifest.contractAddress) throw new Error('Unverified production Authority');
-    const observed = await finalizedSnapshot(endpoints, manifest.chainId, async (url, tag) => {
-      const [code, state, agentId, registryCode] = await Promise.all([
-        rpc(url, 'eth_getCode', [manifest.contractAddress, tag]),
-        rpc(url, 'eth_call', [{ to: manifest.contractAddress, data: gateAbi.encodeFunctionData('releaseState', [taskId]) }, tag]),
-        rpc(url, 'eth_call', [{ to: manifest.contractAddress, data: gateAbi.encodeFunctionData('agentId') }, tag]),
-        rpc(url, 'eth_getCode', [manifest.registryAddress, tag]),
-      ]);
-      if (keccak256(code) !== manifest.runtimeCodeHash || keccak256(registryCode) !== manifest.registryCodeHash ||
-          !equal(gateAbi.decodeFunctionResult('agentId', agentId)[0], manifest.registryAddress)) throw new Error('Authority or registry pin failed');
-      const result = gateAbi.decodeFunctionResult('releaseState', state);
-      if (result.owner !== owner || Number(result.state) !== 6 || Number(result.profile) !== 3) throw new Error('Task has no accepted hybrid release');
-      const balances = await Promise.all([owner, result.contributor].map((address) =>
-        rpc(url, 'eth_call', [{ to: manifest.registryAddress, data: registry.encodeFunctionData('balanceOf', [address]) }, tag])));
-      if (balances.some((balance) => !validHash(balance) || BigInt(balance) === 0n)) throw new Error('Current Agent ID required');
-      return { owner, contributor: result.contributor, artifact: result.artifact, revision: Number(result.revision), profile: 3, state: 6,
-        agentIdBalances: balances.map((balance) => BigInt(balance).toString()) };
-    });
-    return { taskId: taskId.toLowerCase(), chainId: 56, contract: getAddress(manifest.contractAddress), ...observed.value,
-      blockNumber: observed.blockNumber, blockHash: observed.blockHash, blockTimestamp: observed.blockTimestamp, identityVerified: true };
+    if (manifest.status !== 'VERIFIED' || manifest.explorerMatch !== 'EXACT') throw new Error('Unverified production Authority');
+    const target = releaseTarget(manifest, taskId, principal);
+    const { value, ...block } = await finalizedSnapshot(endpoints, 56, (url, tag) => acceptedTaskAt(manifest, url, tag, target));
+    return { ...value, ...block };
   };
 }
-module.exports = { BSC_RPC, rpc, agreement, finalizedSnapshot, validHash, equal, checkIdentity, releaseObserver };
+
+async function observeHistoricalRelease(manifest, passport, endpoints = BSC_RPC) {
+  const target = releaseTarget(manifest, passport?.message?.taskId, passport?.message?.principal);
+  const { blockNumber, blockHash } = passport?.finalized ?? {};
+  if (passport?.domain?.chainId !== 56 || !equal(passport.domain.verifyingContract, target.contract) ||
+      !Number.isSafeInteger(manifest.deploymentBlock) || !Number.isSafeInteger(blockNumber) ||
+      blockNumber < manifest.deploymentBlock || !validHash(blockHash) || new Set(endpoints.map((url) => new URL(url).hostname)).size < 2) {
+    throw new Error('Passport requires an exact historical block and two distinct provider hosts');
+  }
+  const tag = toQuantity(blockNumber);
+  const evidence = await Promise.all(endpoints.map(async (endpoint) => {
+    const [chain, finalized, block] = await Promise.all([
+      rpc(endpoint, 'eth_chainId'), rpc(endpoint, 'eth_getBlockByNumber', ['finalized', false]),
+      rpc(endpoint, 'eth_getBlockByNumber', [tag, false]),
+    ]);
+    if (Number(chain) !== 56 || !finalized || Number(finalized.number) < blockNumber ||
+        Number(block?.number) !== blockNumber || !equal(block?.hash, blockHash)) throw new Error('Historical block is absent or not canonical and finalized');
+    const state = await acceptedTaskAt(manifest, endpoint, tag, target);
+    const recheck = await rpc(endpoint, 'eth_getBlockByNumber', [tag, false]);
+    if (!equal(recheck?.hash, blockHash)) throw new Error('Historical observation changed while reading');
+    return { ...state, blockNumber, blockHash: block.hash.toLowerCase(), blockTimestamp: Number(BigInt(block.timestamp)) };
+  }));
+  return agreement(evidence, 'accepted task and Agent IDs at the original release block');
+}
+module.exports = { BSC_RPC, rpc, agreement, finalizedSnapshot, validHash, equal, checkIdentity, releaseObserver, observeHistoricalRelease };

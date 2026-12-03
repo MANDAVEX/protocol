@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.cjs",
-    "test": "node --test --test-concurrency=1 test/*.test.cjs gateway/*.test.cjs",
+    "test": "node --test --test-concurrency=1 test/*.test.cjs gateway/*.test.cjs infra/*.test.cjs",
     "serve": "node server.cjs",
     "preview": "node scripts/preview.cjs",
     "verify": "node cli.cjs verify",
