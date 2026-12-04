@@ -1,0 +1,11 @@
+# mandavex.dev production operations
+
+The public Genesis workspace is served at https://mandavex.dev. Cloudflare Worker `mandavex-site` serves the reviewed GitHub Pages build at https://mandavex.github.io/protocol/genesis/ over a fixed HTTPS upstream. The Worker has separate, fail-closed apex and www routes. www redirects to the apex. The earlier RC2 application remains at https://mandavex.github.io/protocol/.
+
+GitHub Actions builds the static workspace from the verified Genesis manifest and compiled ABI. The Worker source is `public-site-worker.mjs`. The browser reads the pinned official Agent ID registry and requires agreement on identity across two BNB Chain providers. Mutations use the user's own wallet and the pinned verified contract. Protected hybrid controls remain unavailable until a durable authenticated gateway passes its own end-to-end production checks.
+
+For an application rollback, restore the last validated GitHub Pages workflow deployment or redeploy its reviewed commit. For an edge rollback, restore the last validated Worker version in Cloudflare. If the apex cannot be repaired promptly, share the Pages fallback while investigating. Dynadot previously used the default parking DNS with authoritative hosts `ns1.dyna-ns.net` and `ns2.dyna-ns.net`. Remove the Cloudflare DS at Dynadot and verify its withdrawal before changing those nameservers in a registrar rollback. Account addresses and operational credentials belong in the provider dashboards.
+
+Cloudflare Email Routing is inbound forwarding. Ten individual rules were confirmed active in the dashboard and the destination is verified. DNS includes three Cloudflare MX records, Cloudflare SPF and monitoring-only DMARC. Independent delivery still needs an authorized sender. Use an authenticated public sender domain only when the outbound account actually supports it.
+
+The pinned SLH-DSA reference was exercised locally with workerd. A valid signature verified and a changed message failed. Seven warm local request round trips took 22.03–33.09 ms. This includes transport and serialization overhead and is not edge CPU time. The full gateway still needs a durable, authorized target and production operation evidence.
