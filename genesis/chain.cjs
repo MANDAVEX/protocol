@@ -10,11 +10,20 @@ const validHash = (value) => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.te
 const equal = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
 
 async function rpc(endpoint, method, params = []) {
-  const response = await fetch(endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  if (!response.ok) throw new Error('Chain provider unavailable');
+  const label = new URL(endpoint).hostname + ' ' + method;
+  let response;
+  try {
+    response = await fetch(endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  } catch {
+    throw new Error('Chain provider unavailable (' + label + ')');
+  }
+  if (!response.ok) throw new Error('Chain provider unavailable (' + label + ' HTTP ' + response.status + ')');
   const body = await response.json();
-  if (body.id !== 1 || body.error || !Object.hasOwn(body, 'result')) throw new Error('Chain provider could not complete ' + method);
+  if (body.id !== 1 || body.error || !Object.hasOwn(body, 'result')) {
+    const code = Number.isInteger(body.error?.code) ? ' RPC ' + body.error.code : '';
+    throw new Error('Chain provider could not complete ' + method + ' (' + label + code + ')');
+  }
   return body.result;
 }
 function agreement(values, label) {
@@ -119,11 +128,11 @@ async function observeHistoricalRelease(manifest, passport, endpoints = BSC_RPC)
   }));
   return agreement(evidence, 'accepted task and Agent IDs at the original release block');
 }
-async function verifyActivation(manifest, release) {
+async function verifyActivation(manifest, release, endpoints = BSC_RPC) {
   if (manifest.status !== 'VERIFIED' || manifest.chainId !== 56 || manifest.protocolVersion !== 2 ||
       manifest.creationHash !== release.creationHash || !validHash(manifest.runtimeCodeHash) ||
       manifest.explorerMatch !== 'EXACT' || !validHash(manifest.deploymentTransaction)) throw new Error('Production manifest is not verified');
-  await finalizedSnapshot(BSC_RPC, 56, async (endpoint, tag) => {
+  await finalizedSnapshot(endpoints, 56, async (endpoint, tag) => {
     const [runtime, registry, receipt] = await Promise.all([
       rpc(endpoint, 'eth_getCode', [manifest.contractAddress, tag]),
       rpc(endpoint, 'eth_getCode', [manifest.registryAddress, tag]),

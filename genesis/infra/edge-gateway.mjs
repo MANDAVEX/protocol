@@ -6,6 +6,7 @@ import manifest from '../deployments/verified-mainnet.json';
 import artifact from '../build/authority.json';
 
 const ORIGIN = 'https://api.mandavex.dev';
+const EDGE_RPC = ['https://bsc.nodereal.io', 'https://bsc-dataseed.bnbchain.org'];
 const MAX_BYTES = 256 * 1024;
 const JSON_LIMIT = 36 * 1024;
 const ACTIONS = new Set(['enroll', 'rotate', 'revoke', 'release']);
@@ -81,9 +82,9 @@ export class GenesisGateway extends DurableObject {
     this.limitPut = db.prepare('INSERT INTO limits VALUES (?, ?, ?) ON CONFLICT(kind) DO UPDATE SET minute = excluded.minute, used = excluded.used');
     this.gateway = policy.createGatewayPolicy({
       db, domain, transaction: (work) => ctx.storage.transactionSync(work),
-      lookupReleaseState: chain.releaseObserver(manifest),
+      lookupReleaseState: chain.releaseObserver(manifest, EDGE_RPC),
       authorizeEnrollment: async ({ principal, fingerprint }) =>
-        pins.get(principal) === fingerprint && (await chain.checkIdentity(manifest, principal)).agentId,
+        pins.get(principal) === fingerprint && (await chain.checkIdentity(manifest, principal, EDGE_RPC)).agentId,
       readStaged: ({ taskId, revision, artifact }) => {
         const row = this.stageGet.get(taskId, revision, artifact);
         if (!row) throw new Error('STAGED_ARTIFACT_UNAVAILABLE');
@@ -133,7 +134,12 @@ export class GenesisGateway extends DurableObject {
       if (request.method !== 'GET') return json(405, { error: 'METHOD_UNSUPPORTED' });
       if (url.pathname === '/api/config') {
         if (this.limited('config', 30)) return json(429, { error: 'RATE_LIMIT' });
-        await chain.verifyActivation(manifest, artifact);
+        try {
+          await chain.verifyActivation(manifest, artifact, EDGE_RPC);
+        } catch (error) {
+          console.warn('Genesis deployment check failed', error.message);
+          return json(503, { error: 'DEPLOYMENT_OBSERVATION_UNAVAILABLE' });
+        }
         return json(200, { ...manifest, deployed: true });
       }
       if (url.pathname === '/api/gateway') return json(200, {
