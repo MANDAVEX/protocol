@@ -10,7 +10,7 @@ const validHash = (value) => typeof value === 'string' && /^0x[0-9a-f]{64}$/i.te
 const equal = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase();
 
 async function rpc(endpoint, method, params = []) {
-  const response = await fetch(endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
+  const response = await fetch(endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
     headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   if (!response.ok) throw new Error('Chain provider unavailable');
   const body = await response.json();
@@ -119,4 +119,22 @@ async function observeHistoricalRelease(manifest, passport, endpoints = BSC_RPC)
   }));
   return agreement(evidence, 'accepted task and Agent IDs at the original release block');
 }
-module.exports = { BSC_RPC, rpc, agreement, finalizedSnapshot, validHash, equal, checkIdentity, releaseObserver, observeHistoricalRelease };
+async function verifyActivation(manifest, release) {
+  if (manifest.status !== 'VERIFIED' || manifest.chainId !== 56 || manifest.protocolVersion !== 2 ||
+      manifest.creationHash !== release.creationHash || !validHash(manifest.runtimeCodeHash) ||
+      manifest.explorerMatch !== 'EXACT' || !validHash(manifest.deploymentTransaction)) throw new Error('Production manifest is not verified');
+  await finalizedSnapshot(BSC_RPC, 56, async (endpoint, tag) => {
+    const [runtime, registry, receipt] = await Promise.all([
+      rpc(endpoint, 'eth_getCode', [manifest.contractAddress, tag]),
+      rpc(endpoint, 'eth_getCode', [manifest.registryAddress, tag]),
+      rpc(endpoint, 'eth_getTransactionReceipt', [manifest.deploymentTransaction]),
+    ]);
+    if (keccak256(runtime) !== manifest.runtimeCodeHash || keccak256(registry) !== manifest.registryCodeHash ||
+        receipt?.status !== '0x1' || !equal(receipt.contractAddress, manifest.contractAddress) ||
+        Number(receipt.blockNumber) !== manifest.deploymentBlock || Number(tag) < manifest.deploymentBlock ||
+        !equal(receipt.blockHash, manifest.deploymentBlockHash)) throw new Error('Production activation verification failed');
+    return { runtimeCodeHash: keccak256(runtime), block: receipt.blockHash };
+  });
+}
+
+module.exports = { verifyActivation, BSC_RPC, rpc, agreement, finalizedSnapshot, validHash, equal, checkIdentity, releaseObserver, observeHistoricalRelease };

@@ -1,8 +1,8 @@
 const { createServer } = require('node:http');
 const { readFileSync, mkdirSync, realpathSync, statSync } = require('node:fs');
 const { dirname, resolve, sep } = require('node:path');
-const { getAddress, keccak256 } = require('ethers');
-const { BSC_RPC, checkIdentity, finalizedSnapshot, releaseObserver, rpc, validHash, equal } = require('./chain.cjs');
+const { getAddress } = require('ethers');
+const { checkIdentity, releaseObserver, validHash, verifyActivation } = require('./chain.cjs');
 const { createHybridGateway, SUITE } = require('./gateway/hybrid.cjs');
 
 const loadJson = (filename) => JSON.parse(readFileSync(filename, 'utf8').replace(/^\uFEFF/, ''));
@@ -111,24 +111,6 @@ function createApplication({ config, gateway, lookupIdentity, publicOrigin, port
   server.on('close', () => gateway?.close());
   server.listen(port, '127.0.0.1');
   return server;
-}
-
-async function verifyActivation(manifest, release) {
-  if (manifest.status !== 'VERIFIED' || manifest.chainId !== 56 || manifest.protocolVersion !== 2 ||
-      manifest.creationHash !== release.creationHash || !validHash(manifest.runtimeCodeHash) ||
-      manifest.explorerMatch !== 'EXACT' || !validHash(manifest.deploymentTransaction)) throw new Error('Production manifest is not verified');
-  await finalizedSnapshot(BSC_RPC, 56, async (endpoint, tag) => {
-    const [runtime, registry, receipt] = await Promise.all([
-      rpc(endpoint, 'eth_getCode', [manifest.contractAddress, tag]),
-      rpc(endpoint, 'eth_getCode', [manifest.registryAddress, tag]),
-      rpc(endpoint, 'eth_getTransactionReceipt', [manifest.deploymentTransaction]),
-    ]);
-    if (keccak256(runtime) !== manifest.runtimeCodeHash || keccak256(registry) !== manifest.registryCodeHash ||
-        receipt?.status !== '0x1' || !equal(receipt.contractAddress, manifest.contractAddress) ||
-        Number(receipt.blockNumber) !== manifest.deploymentBlock || Number(tag) < manifest.deploymentBlock ||
-        !equal(receipt.blockHash, manifest.deploymentBlockHash)) throw new Error('Production activation verification failed');
-    return { runtimeCodeHash: keccak256(runtime), block: receipt.blockHash };
-  });
 }
 
 async function main() {

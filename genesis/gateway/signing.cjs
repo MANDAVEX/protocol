@@ -1,7 +1,8 @@
 'use strict';
 
-const { createHash, createPublicKey, verify } = require('node:crypto');
+const { createHash } = require('node:crypto');
 const { getAddress, id, Signature, TypedDataEncoder, verifyTypedData } = require('ethers');
+const { decodePublicKey, verifyPqBytes } = require('./pq-native.cjs');
 
 const KEY_ALGORITHM = 'slh-dsa-sha2-128s';
 const SUITE = id('MANDAVEX_GENESIS_EIP712_SLH_DSA_SHA2_128S_FIPS205_V1');
@@ -105,9 +106,7 @@ function sha256(bytes) {
 function parsePublicKey(spkiBase64) {
   const der = decodeBase64(spkiBase64, 128, 'INVALID_PQ_PUBLIC_KEY');
   try {
-    const key = createPublicKey({ key: der, format: 'der', type: 'spki' });
-    requireThat(key.asymmetricKeyType === KEY_ALGORITHM &&
-      key.export({ format: 'der', type: 'spki' }).equals(der), 'INVALID_PQ_PUBLIC_KEY');
+    const key = decodePublicKey(der);
     return { key, fingerprint: sha256(der) };
   } catch {
     throw new Error('INVALID_PQ_PUBLIC_KEY');
@@ -118,7 +117,7 @@ function fingerprintPublicKey(spkiBase64) {
 }
 function checkPq(kind, domain, message, key, signature) {
   const sig = decodeBase64(signature, 7856, 'INVALID_PQ_SIGNATURE');
-  requireThat(sig.length === 7856 && verify(null, pqMessage(kind, domain, message), key, sig), 'INVALID_PQ_SIGNATURE');
+  requireThat(sig.length === 7856 && verifyPqBytes(pqMessage(kind, domain, message), key, sig), 'INVALID_PQ_SIGNATURE');
 }
 
 module.exports = {
